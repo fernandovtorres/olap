@@ -1,0 +1,1172 @@
+\documentclass[12pt,a4paper]{article}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{babel}
+\babelprovide[main,import]{portuguese}
+\usepackage{lmodern}
+\usepackage{geometry}
+\usepackage{microtype}
+\usepackage{booktabs}
+\usepackage{longtable}
+\usepackage{array}
+\usepackage{amsmath,amssymb}
+\usepackage{tikz}
+\usepackage{xcolor}
+\usepackage{xurl}
+\usepackage{graphicx}
+\usepackage{hyperref}
+\usetikzlibrary{positioning}
+
+\geometry{margin=2.5cm}
+\hypersetup{
+    colorlinks=true,
+    linkcolor=black,
+    urlcolor=blue!60!black
+}
+\setlength{\parskip}{6pt}
+\setlength{\parindent}{1.2cm}
+\setlength{\emergencystretch}{3em}
+
+\newcolumntype{P}[1]{
+    >{\raggedright\arraybackslash}p{#1}
+}
+\newcommand{\atributo}[1]{\textsf{\detokenize{#1}}}
+\newcommand{\campo}[1]{\texttt{\detokenize{#1}}}
+
+% Notação dos slides: nomes externos, caixas retangulares,
+% fatos verdes, medidas azuis e chaves identificadas.
+\definecolor{verdeFato}{RGB}{102,255,204}
+\tikzset{
+ tabela/.style={draw,rectangle,fill=white,align=center,
+ font=\small,inner sep=7pt,text width=3.35cm},
+ tabelaFato/.style={tabela,fill=verdeFato,text width=4.15cm},
+ tituloTabela/.style={font=\small,color=blue,inner sep=2pt}
+}
+\newcommand{\tabeladiagrama}[6]{%
+ \node[#5] (#1) at (#2) {#6};%
+ \node[tituloTabela,above=2pt of #1] {#3};%
+}
+
+\begin{document}
+
+% =========================================================
+% CAPA
+% =========================================================
+
+\begin{titlepage}
+\centering
+
+Universidade de São Paulo\\
+Instituto de Ciências Matemáticas e de Computação
+
+\vspace{1cm}
+
+SCC0245 -- Processamento Analítico de Dados\\
+Docente: Profa. Cristina Dutra de Aguiar
+
+\vspace{1.5cm}
+
+{\LARGE\bfseries
+Acessibilidade urbana e envelhecimento populacional
+em São Carlos
+\par}
+
+\vspace{0.5cm}
+
+%{\large
+%Proposta de data warehouse para apoiar a priorização
+%de vistorias e melhorias no entorno dos domicílios
+%\par}
+
+\vspace{1cm}
+
+
+\begin{tabular}{lr}
+Integrante & Número USP\\
+Vinicius Souza Freitas & 15491959\\
+Artur Kenzo Obara Kawazoe & 15652663\\
+Daniel Jorge Manzano & 15446861\\
+Fernando Valentim Torres & 15452340\\
+\end{tabular}
+
+\vfill
+
+São Carlos -- SP
+
+\end{titlepage}
+
+\tableofcontents
+\newpage
+
+% =========================================================
+\section{Descrição do problema}
+% =========================================================
+
+\subsection{Tema geral}
+
+O projeto aborda o apoio à formulação de políticas públicas
+municipais de acessibilidade e melhoria do espaço urbano.
+Propõe-se uma aplicação de data warehousing que integre
+informações demográficas, domiciliares e urbanísticas do
+Censo Demográfico 2022, utilizando as bases do Instituto Brasileiro de Geografia e Estatística
+(IBGE).
+
+% O município de interesse é São Carlos, no estado de São Paulo,
+% identificado pelo código IBGE 3548906. A unidade territorial
+% mínima de análise será o setor censitário.
+
+\subsection{Problema e importância}
+
+A Lei Brasileira de Inclusão (Lei 13.146/2015) e o Estatuto
+da Pessoa Idosa (Lei 10.741/2003) exigem rotas acessíveis:
+calçadas livres de obstáculos e rampas nas travessias. A
+administração municipal dispõe de equipe e orçamento limitados
+para vistorias de acessibilidade e precisa decidir por onde
+começar.
+
+\textbf{Objetivo.} Apoiar a Prefeitura de São Carlos a
+priorizar setores censitários para vistoria e adequação de
+calçadas e rampas, combinando três informações: demanda
+potencial (população idosa), condição do entorno e capacidade
+econômica dos moradores.
+
+\textbf{Premissa.} Os dados do IBGE não medem quantos idosos
+enfrentam cada calçada. Eles indicam onde coincidem, no mesmo
+setor: (i) maior proporção de pessoas com 60 anos ou mais,
+grupo com maior incidência de quedas e limitação de mobilidade;
+(ii) moradores em faces de quadra sem rampa ou com obstáculos
+na calçada; e (iii) menor rendimento, isto é, menos meios para
+compensar a deficiência por conta própria (reformar a calçada
+do lote, usar automóvel ou transporte por aplicativo). Onde as
+três condições coincidem, a ação pública tende a ter maior
+retorno social. A questão investigada é:
+
+\begin{quote}
+Quais setores censitários de São Carlos combinam concentração
+de moradores idosos, condições desfavoráveis de circulação
+no entorno dos domicílios e menor renda?
+\end{quote}
+
+O resultado poderá apoiar a seleção de áreas para avaliação
+técnica de calçadas, rampas, iluminação e pavimentação.
+O sistema não determinará automaticamente qual obra executar:
+custos, responsabilidade pela intervenção e condições atuais
+precisam ser verificados pela administração municipal.
+
+Neste projeto, considera-se população idosa aquela com
+60 anos ou mais. Essa definição não implica que todas essas
+pessoas apresentem deficiência ou restrição de mobilidade.
+
+\subsection{Escopo e limites}
+
+O projeto utilizará dados referentes ao Censo 2022.
+Uma revisão ou publicação posterior do arquivo não altera
+o ano de referência das observações.
+
+A análise integrada será restrita aos setores com
+correspondência territorial e informação disponível nas
+fontes selecionadas. Setores sem informação de entorno
+serão identificados separadamente.
+
+A Pesquisa Urbanística do Entorno abrange setores com
+características urbanas. Portanto, ausência de observação
+não será interpretada como ausência de infraestrutura.
+
+O projeto não permite:
+
+\begin{itemize}
+    \item identificar pessoas individualmente;
+    \item determinar trajetos efetivamente utilizados;
+    \item avaliar a qualidade atual de cada calçada;
+    \item contar exatamente quantos idosos vivem em trechos
+    sem determinada infraestrutura;
+    \item demonstrar efeitos causais da infraestrutura sobre
+    a mobilidade;
+\end{itemize}
+
+Os resultados serão associações territoriais. A presença de
+idosos e de deficiência urbanística no mesmo setor não
+comprova exposição individual.
+
+% =========================================================
+\section{Fontes de dados}
+% =========================================================
+
+\subsection{Produtos selecionados}
+
+Serão utilizadas três fontes substantivas do IBGE, além de
+uma fonte cartográfica complementar:
+
+\begin{enumerate}
+    \item Agregados por Setores Censitários do Censo 2022.
+    \item Agregados por Setores Censitários das
+    Características Urbanísticas do Entorno dos Domicílios.
+    \item Agregados por Setores Censitários do Rendimento
+    do Responsável (publicação de 08/05/2026).
+    \item Malha de Setores Censitários 2022, para
+    representação cartográfica e validação territorial.
+\end{enumerate}
+
+O IBGE não publica bairros para São Carlos (o campo
+\campo{NM_BAIRRO} é vazio). A hierarquia territorial utiliza,
+portanto, os cinco distritos do município.
+
+\subsection{Arquivos e conteúdo}
+
+\begin{longtable}{
+    P{2.5cm}
+    P{5.5cm}
+    P{6cm}
+}
+\toprule
+Produto & Conteúdo selecionado & Finalidade\\
+\midrule
+\endhead
+
+Básico &
+Total de pessoas e contagens de domicílios ocupados,
+de uso ocasional e permanentes vagos. &
+Contextualizar ocupação residencial e validar totais.\\
+
+Demografia &
+Quantidade de moradores por sexo e faixa etária. &
+Analisar composição populacional e concentração de idosos.\\
+
+Entorno &
+Contagens associadas a condições urbanísticas e
+respectivos universos de referência. &
+Analisar cobertura de infraestrutura no setor.\\
+
+Renda &
+Responsáveis, moradores e rendimento nominal médio e mediano
+dos responsáveis com rendimento. &
+Caracterizar a capacidade econômica dos moradores do setor.\\
+
+Malha &
+Limites e códigos dos setores censitários. &
+Representar os resultados espacialmente.\\
+
+\bottomrule
+\end{longtable}
+
+\subsection{Campos demográficos e domiciliares}
+
+A partir da análise do dicionário dos agregados do IBGE, foi decidido a utilização das seguintes variáveis:
+
+\begin{longtable}{P{4cm}P{11cm}}
+\toprule
+Variável & Descrição\\
+\midrule
+\endhead
+
+\campo{V0001} & Total de pessoas.\\
+\campo{V0007} & Total de domicílios particulares ocupados.\\
+\campo{V0008} & Total de domicílios particulares de uso ocasional.\\
+\campo{V0009} &
+Total de domicílios particulares permanentes vagos.\\
+
+\campo{V01009} a \campo{V01019} &
+Moradores do sexo masculino por faixa etária.\\
+
+\campo{V01020} a \campo{V01030} &
+Moradores do sexo feminino por faixa etária.\\
+
+\campo{V01018} e \campo{V01019} &
+Homens de 60 a 69 anos e de 70 anos ou mais.\\
+
+\campo{V01029} e \campo{V01030} &
+Mulheres de 60 a 69 anos e de 70 anos ou mais.\\
+
+\bottomrule
+\end{longtable}
+
+A população idosa será obtida através da soma das quatro últimas
+variáveis. Para evitar dupla contagem, não serão carregados simultaneamente
+totais, margens e células detalhadas na mesma tabela de fatos.
+
+\subsection{Campos urbanísticos}
+
+O recorte urbanístico compreenderá:
+
+\begin{itemize}
+    \item existência de calçada ou passeio;
+    \item existência de rampa para cadeirante;
+    \item condição referente a obstáculos na calçada;
+    \item existência de iluminação pública;
+    \item pavimentação da via.
+\end{itemize}
+
+Utiliza-se o arquivo com unidade em moradores. Para cada
+condição, o IBGE informa as respostas SIM, NÃO e NÃO DECLARADO:
+
+\begin{longtable}{P{4.5cm}P{10cm}}
+\toprule
+Variáveis & Condição\\
+\midrule
+\endhead
+\campo{V05206}/\campo{V05207}/\campo{V05208} & Via pavimentada.\\
+\campo{V05212}/\campo{V05213}/\campo{V05214} & Iluminação pública.\\
+\campo{V05221}/\campo{V05222}/\campo{V05223} & Calçada.\\
+\campo{V05224}/\campo{V05225}/\campo{V05226} & Obstáculo na calçada.\\
+\campo{V05227}/\campo{V05228}/\campo{V05229} & Rampa para cadeirante.\\
+\bottomrule
+\end{longtable}
+
+\subsection{Campos de rendimento}
+
+\begin{longtable}{P{4cm}P{11cm}}
+\toprule
+Variável & Descrição\\
+\midrule
+\endhead
+\campo{V06001} & Pessoas responsáveis em domicílios particulares
+permanentes ocupados.\\
+\campo{V06002} & Moradores em domicílios particulares permanentes
+ocupados.\\
+\campo{V06004} & Rendimento nominal médio mensal das pessoas
+responsáveis com rendimento.\\
+\campo{V06006} & Rendimento nominal mediano mensal das pessoas
+responsáveis com rendimento.\\
+\bottomrule
+\end{longtable}
+
+Setores com poucos domicílios têm os valores suprimidos pelo
+IBGE (marcados com \texttt{X}). Eles não serão tratados como zero.
+
+
+
+% =========================================================
+\section{Processos de negócio e medidas}
+% =========================================================
+
+Neste contexto, os processos representam assuntos analíticos
+observados no território, e não transações administrativas.
+
+\subsection{Processo 1: composição demográfica}
+
+\textbf{Objetivo:} analisar a distribuição da população por
+idade, sexo e território.
+
+\textbf{Grão:} uma combinação de setor censitário, Censo, faixa etária e sexo.
+
+\textbf{Tabela de fatos:} \campo{F_Populacao}.
+
+\textbf{Dimensões:} Território, Censo, Faixa Etária e Sexo.
+
+\textbf{Medida:} \campo{qtd_pessoas}, correspondente à contagem
+oficial de moradores da célula demográfica.
+
+A quantidade de idosos será inferida pela soma das faixas
+60--69 anos e 70 anos ou mais.
+
+A proporção de idosos será:
+
+\[
+P_{\mathrm{idosos}}
+=
+100 \times
+\frac{\sum \mathrm{pessoas}_{60+}}
+     {\sum \mathrm{pessoas}}.
+\]
+
+%Numerador e denominador deverão %utilizar o mesmo recorte
+%territorial e universo populacional.
+
+\subsection{Processo 2: condições urbanísticas do entorno}
+
+\textbf{Objetivo:} analisar condições de circulação e
+infraestrutura no entorno dos domicílios.
+
+\textbf{Grão:} uma combinação de setor censitário, Censo e indicador urbanístico.
+
+\textbf{Tabela de fatos:} \campo{F_Entorno}.
+
+\textbf{Dimensões:} Território, Censo e Indicador.
+
+\textbf{Medidas:}
+
+\begin{itemize}
+    \item \campo{qtd_condicao}: contagem oficial associada
+    à condição selecionada;
+    \item \campo{qtd_universo}: contagem do universo
+    correspondente (respostas SIM + NÃO);
+    \item \campo{qtd_nao_declarado}: moradores sem resposta,
+    mantidos fora do universo para auditoria.
+\end{itemize}
+
+Quando a unidade da fonte for moradores, a medida expressará
+moradores associados à condição, e não quantidade de rampas,
+árvores etc.
+
+O percentual será derivado:
+
+\[
+P_{\mathrm{condicao}}
+=
+100 \times
+\frac{\sum \mathrm{qtd\_condicao}}
+     {\sum \mathrm{qtd\_universo}}.
+\]
+
+A operação só será realizada para um mesmo indicador,
+universos compatíveis e denominador positivo.
+
+\subsection{Processo 3: ocupação domiciliar}
+
+\textbf{Objetivo:} contextualizar a distribuição da ocupação
+residencial nos setores analisados.
+
+\textbf{Grão:} uma combinação de setor censitário, Censo e categoria domiciliar.
+
+\textbf{Tabela de fatos:} \campo{F_Domicilios}.
+
+\textbf{Dimensões:} Território, Censo e Categoria Domiciliar.
+
+\textbf{Medida:} \campo{qtd_domicilios}.
+
+Serão selecionadas três categorias disjuntas:
+domicílios particulares ocupados, particulares de uso
+ocasional e particulares permanentes vagos.
+
+O somatório dessas categorias será denominado
+``total das categorias selecionadas''. Importante ressaltar que não há como afirmar que tal valor representa todos os tipos de domicílio existentes.
+
+A participação dos domicílios vagos nesse conjunto será:
+
+\[
+P_{\mathrm{vagos}}
+=
+100 \times
+\frac{\mathrm{V0009}}
+     {\mathrm{V0007}+\mathrm{V0008}+\mathrm{V0009}}.
+\]
+
+Esse indicador contextualiza apenas a ocupação residencial.
+
+\subsection{Processo 4: rendimento do responsável}
+
+\textbf{Objetivo:} caracterizar a capacidade econômica dos
+moradores de cada setor, identificando áreas onde a população
+tem menos meios de compensar, por conta própria, deficiências
+do entorno.
+
+\textbf{Grão:} uma combinação de setor censitário e Censo.
+O IBGE publica apenas o total do setor, sem abertura por idade.
+
+\textbf{Tabela de fatos:} \campo{F_Renda}.
+
+\textbf{Dimensões:} Território e Censo.
+
+\textbf{Medidas:}
+
+\begin{itemize}
+    \item \campo{qtd_responsaveis} (\campo{V06001}) e
+    \campo{qtd_moradores} (\campo{V06002}): contagens aditivas
+    entre setores;
+    \item \campo{rend_medio} (\campo{V06004}): não aditiva. No
+    roll-up, usa-se a média ponderada pelos responsáveis, uma
+    aproximação, pois a média considera apenas responsáveis
+    com rendimento;
+    \item \campo{rend_mediano} (\campo{V06006}): não agregável;
+    \item \campo{dado_suprimido}: indica valores \texttt{X}.
+\end{itemize}
+
+Nas consultas, os setores são classificados em quintis de
+rendimento médio, o que permite fatiar as análises por
+estrato de renda.
+
+\subsection{Aditividade e funções de agregação}
+
+\begin{longtable}{
+    P{3cm}
+    P{3cm}
+    P{8cm}
+}
+\toprule
+Medida & Classificação & Agregação\\
+\midrule
+\endhead
+
+Quantidade de pessoas &
+Semiaditiva no tempo &
+SOMA entre setores disjuntos, sexos e faixas exclusivas.\\
+
+Quantidade de domicílios &
+Semiaditiva no tempo &
+SOMA entre setores e categorias disjuntas.\\
+
+Quantidade na condição &
+Aditiva em território para indicador fixo &
+SOMA entre setores disjuntos.\\
+
+Universo do indicador &
+Aditivo em território para indicador fixo &
+SOMA entre setores.\\
+
+Percentual de condição &
+Não aditiva, derivada &
+Razão dos somatórios\\
+
+Proporção de idosos &
+Não aditiva, derivada &
+Razão entre idosos e população do mesmo recorte.\\
+
+Participação de vagos &
+Não aditiva, derivada &
+Razão entre vagos e categorias domiciliares selecionadas.\\
+
+Responsáveis e moradores (renda) &
+Aditivas em território &
+SOMA entre setores.\\
+
+Rendimento médio &
+Não aditiva &
+Média ponderada pelos responsáveis (aproximação).\\
+
+Rendimento mediano &
+Não aditiva &
+Não agregável; usada apenas no grão setor.\\
+
+\bottomrule
+\end{longtable}
+
+%Embora somente 2022 seja utilizado, a %classificação temporal
+%explicita que estoques populacionais e %domiciliares não devem
+%ser acumulados caso outras edições %sejam incorporadas.
+
+%Pessoas associadas a diferentes %condições urbanísticas
+%podem se repetir. Portanto, somar %moradores associados
+%à falta de rampas e à falta de %calçadas não produz uma
+%contagem de pessoas distintas.
+
+% =========================================================
+\section{Dimensões e hierarquias}
+% =========================================================
+
+Todas as dimensões terão chaves primárias artificiais
+inteiras. Os códigos oficiais serão preservados como
+chaves naturais e atributos de auditoria.
+
+\subsection{Dimensão Território}
+
+\begin{itemize}
+    \item \campo{sk_territorio}: chave artificial.
+    \item \campo{cd_setor}: código oficial do setor.
+    \item \campo{cd_municipio}: código municipal.
+    \item \campo{nm_municipio}: nome do município.
+    \item \campo{cd_uf}: código da unidade federativa.
+    \item \campo{sigla_uf}: sigla da unidade federativa.
+    \item \campo{situacao_setor}: classificação territorial
+    disponível na fonte (urbana ou rural).
+    \item \campo{area_km2}: área do setor.
+    \item \campo{nm_fcu}: nome da favela ou comunidade urbana,
+    quando houver.
+    \item \campo{cd_distrito}, \campo{nm_distrito}: distrito.
+\end{itemize}
+
+Os atributos serão obtidos dos metadados territoriais e
+da malha compatível.
+
+A geometria será mantida como uma camada auxiliar ligada
+ao setor.
+
+Hierarquia:
+
+\[
+\mathrm{Setor}
+\preceq
+\mathrm{Distrito}
+\preceq
+\mathrm{Município}
+\preceq
+\mathrm{UF}
+\preceq
+\mathrm{Todos}.
+\]
+
+
+\subsection{Dimensão Censo}
+
+\begin{itemize}
+    \item \campo{sk_censo}: chave artificial.
+    \item \campo{ano_referencia}: 2022.
+    \item \campo{edicao}: identificação do levantamento.
+    \item \campo{versao_territorial}: malha adotada.
+\end{itemize}
+
+%A data de download e a revisão do %arquivo ficarão nos
+%metadados de carga. Elas não %representarão novas observações
+%da realidade.
+
+Hierarquia:
+
+\[
+\mathrm{Edição}\preceq\mathrm{Todos}.
+\]
+
+
+\subsection{Dimensão Faixa Etária}
+
+Atributos:
+
+\begin{itemize}
+    \item \campo{sk_faixa}: chave artificial.
+    \item \campo{rotulo}: nome da faixa.
+    \item \campo{idade_min}: limite inferior.
+    \item \campo{idade_max}: limite superior, aberto em 70+.
+    \item \campo{grupo_prioritario}: menos de 60 ou 60+.
+    \item \campo{ordem}: posição de apresentação.
+\end{itemize}
+
+Serão usadas as faixas:
+
+\begin{quote}
+0--4, 5--9, 10--14, 15--19, 20--24, 25--29,
+30--39, 40--49, 50--59, 60--69 e 70 anos ou mais.
+\end{quote}
+
+Hierarquia:
+
+\[
+\mathrm{Faixa}
+\preceq
+\mathrm{Grupo\ prioritário}
+\preceq
+\mathrm{Todos}.
+\]
+
+Limites e ordem são atributos descritivos.
+
+\subsection{Dimensão Sexo}
+
+Atributos:
+
+\begin{itemize}
+    \item \campo{sk_sexo}: chave artificial.
+    \item \campo{codigo_sexo}: código interno.
+    \item \campo{descricao}: masculino ou feminino,
+    conforme a tabulação utilizada.
+\end{itemize}
+
+As categorias serão extraídas do mapeamento das variáveis
+demográficas.
+
+Hierarquia:
+
+\[
+\mathrm{Sexo}\preceq\mathrm{Todos}.
+\]
+
+\subsection{Dimensão Indicador}
+
+Atributos:
+
+\begin{itemize}
+    \item \campo{sk_indicador}: chave artificial.
+    \item \campo{codigo_origem}: código oficial da variável.
+    \item \campo{nome}: descrição da condição.
+    \item \campo{tema}: circulação, iluminação ou pavimentação.
+    \item \campo{unidade}: unidade da medida oficial.
+    \item \campo{definicao_universo}: universo de referência.
+    \item \campo{sentido}: interpretação favorável ou
+    desfavorável de valores elevados.
+\end{itemize}
+
+Os atributos serão preenchidos pelo dicionário do entorno. Tema será uma classificação analítica.
+
+Hierarquia:
+
+\[
+\mathrm{Indicador}
+\preceq
+\mathrm{Tema}
+\preceq
+\mathrm{Todos}.
+\]
+
+%Essa hierarquia permite navegação, mas %não autoriza
+%somar indicadores de unidades ou %condições sobrepostas.
+
+\subsection{Dimensão Categoria Domiciliar}
+
+Atributos:
+
+\begin{itemize}
+    \item \campo{sk_categoria}: chave artificial.
+    \item \campo{codigo_origem}: V0007, V0008 ou V0009.
+    \item \campo{descricao}: descrição oficial da categoria.
+\end{itemize}
+
+Hierarquia:
+
+\[
+\mathrm{Categoria}\preceq\mathrm{Todos}.
+\]
+
+As descrições preservarão a diferença entre domicílios
+particulares e particulares permanentes.
+
+% =========================================================
+\section{Povoamento e integração}
+% =========================================================
+
+\subsection{Mapeamento das medidas}
+
+\begin{longtable}{P{3.2cm}P{4.5cm}P{6.3cm}}
+\toprule
+Destino & Origem & Transformação\\
+\midrule
+\endhead
+
+\campo{F_Populacao} &
+Demografia: V01009--V01030 &
+Despivotar 22 colunas para linhas de sexo e faixa etária.\\
+
+\campo{F_Domicilios} &
+Básico: V0007, V0008 e V0009 &
+Despivotar as três colunas para categoria domiciliar.\\
+
+\campo{F_Entorno} &
+Agregados de entorno e dicionário específico &
+Selecionar numerador e universo de cada indicador,
+preservando definições oficiais.\\
+
+\campo{F_Renda} &
+Renda do responsável: V06001, V06002, V06004, V06006 &
+Uma linha por setor; \texttt{X} convertido em nulo com
+indicador de supressão.\\
+
+Chaves estrangeiras &
+Códigos territoriais, edição e mapeamentos &
+Resolver as chaves artificiais nas dimensões correspondentes.\\
+
+\bottomrule
+\end{longtable}
+
+\subsection{Procedimento de ETL}
+
+\begin{enumerate}
+    \item Registrar URL, nome, versão, data de obtenção
+    e hash dos arquivos originais.
+
+    \item Ler delimitadores, aspas e codificação conforme
+    cada arquivo.
+
+    \item Preservar o código do setor e o código municipal.
+
+    \item Filtrar São Carlos pelo código 3548906.
+
+    \item Validar a versão territorial e a unicidade
+    dos setores. Listar códigos sem correspondência.
+
+    \item Interpretar sinais de ausência, supressão e
+    não aplicabilidade segundo a documentação.
+
+    \item Despivotar as tabelas selecionadas, construir
+    dimensões e carregar os fatos.
+
+    \item Conferir somatórios demográficos, totais
+    domiciliares, não negatividade e consistência
+    dos indicadores.
+
+    \item Publicar a cobertura: setores elegíveis,
+    observados e excluídos, com suas justificativas.
+\end{enumerate}
+
+Os diferentes universos não serão forçados a coincidir.
+A população total do setor pode diferir da população
+considerada na pesquisa do entorno.
+
+
+
+
+\subsection{Ausências e revisões}
+
+Denominadores iguais a zero ou ausentes resultarão
+em percentuais nulos.
+
+Valores suprimidos não serão tratados como contagens
+observadas. A condição de disponibilidade ficará
+registrada na camada de auditoria.
+
+Revisões de arquivos da mesma edição atualizarão a
+carga de maneira controlada, sem criar uma falsa série
+histórica de observações.
+
+% =========================================================
+\section{Esquemas estrela}
+% =========================================================
+
+\subsection{Notação}
+
+Os diagramas seguem o padrão dos slides: tabelas em caixas
+retangulares, nomes acima das caixas, fatos em verde e medidas
+numéricas em azul. As dimensões apresentam suas chaves (PK)
+e atributos; nos fatos, cada chave dimensional é identificada
+como (PK, FK). As linhas representam os relacionamentos. As
+chaves assinaladas nos fatos formam, conjuntamente, a chave primária.
+
+Cada fato possui chave lógica composta pelas chaves
+dimensionais de seu grão. Cada linha referencia um
+membro de cada dimensão e um membro dimensional pode
+ser referenciado por diversas linhas do fato.
+
+\clearpage
+\subsection{Estrela da composição demográfica}
+
+\begin{center}\begin{tikzpicture}
+\tabeladiagrama{p}{0,0}{F\_Populacao}{}{tabelaFato}{\atributo{sk_territorio} (PK, FK)\\\atributo{sk_censo} (PK, FK)\\\atributo{sk_faixa} (PK, FK)\\\atributo{sk_sexo} (PK, FK)\\\textcolor{blue}{\atributo{qtd_pessoas}}}
+\tabeladiagrama{t}{-4.9,3}{D\_Territorio}{}{tabela}{\atributo{sk_territorio} (PK)\\\atributo{cd_setor}\\\atributo{situacao_setor}\\\atributo{area_km2}\\\atributo{nm_fcu}\\\atributo{cd_distrito}\\\atributo{nm_distrito}\\\atributo{cd_municipio}\\\atributo{nm_municipio}\\\atributo{cd_uf}\\\atributo{sigla_uf}}
+\tabeladiagrama{fa}{4.9,3}{D\_FaixaEtaria}{}{tabela}{\atributo{sk_faixa} (PK)\\\atributo{rotulo}\\\atributo{idade_min}\\\atributo{idade_max}\\\atributo{grupo_prioritario}\\\atributo{ordem}}
+\tabeladiagrama{c}{-4.9,-2.7}{D\_Censo}{}{tabela}{\atributo{sk_censo} (PK)\\\atributo{ano_referencia}\\\atributo{edicao}\\\atributo{versao_territorial}}
+\tabeladiagrama{sx}{4.9,-2.7}{D\_Sexo}{}{tabela}{\atributo{sk_sexo} (PK)\\\atributo{codigo_sexo}\\\atributo{descricao}}
+\draw (p)--(t);
+\draw (p)--(fa);
+\draw (p)--(c);
+\draw (p)--(sx);
+\end{tikzpicture}\end{center}
+
+A medida é somada entre células exclusivas.
+Faixas etárias e sexos detalhados não serão misturados
+com totais de suas margens.
+
+\clearpage
+\subsection{Estrela das condições urbanísticas}
+
+\begin{center}\begin{tikzpicture}
+\tabeladiagrama{e}{0,0}{F\_Entorno}{}{tabelaFato}{\atributo{sk_territorio} (PK, FK)\\\atributo{sk_censo} (PK, FK)\\\atributo{sk_indicador} (PK, FK)\\\textcolor{blue}{\atributo{qtd_condicao}}\\\textcolor{blue}{\atributo{qtd_universo}}\\\textcolor{blue}{\atributo{qtd_nao_declarado}}}
+\tabeladiagrama{t}{-4.9,2.9}{D\_Territorio}{}{tabela}{\atributo{sk_territorio} (PK)\\\atributo{cd_setor}\\\atributo{situacao_setor}\\\atributo{area_km2}\\\atributo{nm_fcu}\\\atributo{cd_distrito}\\\atributo{nm_distrito}\\\atributo{cd_municipio}\\\atributo{nm_municipio}\\\atributo{cd_uf}\\\atributo{sigla_uf}}
+\tabeladiagrama{in}{4.9,2.9}{D\_Indicador}{}{tabela}{\atributo{sk_indicador} (PK)\\\atributo{codigo_origem}\\\atributo{nome}\\\atributo{tema}\\\atributo{unidade}\\\atributo{definicao_universo}\\\atributo{sentido}}
+\tabeladiagrama{c}{-4.9,-2.5}{D\_Censo}{}{tabela}{\atributo{sk_censo} (PK)\\\atributo{ano_referencia}\\\atributo{edicao}\\\atributo{versao_territorial}}
+\draw (e)--(t);
+\draw (e)--(in);
+\draw (e)--(c);
+\end{tikzpicture}\end{center}
+
+O percentual é derivado em consulta. A agregação territorial
+mantém o indicador fixo e utiliza a razão dos somatórios.
+
+\clearpage
+\subsection{Estrela da ocupação domiciliar}
+
+\begin{center}\begin{tikzpicture}
+\tabeladiagrama{d}{0,0}{F\_Domicilios}{}{tabelaFato}{\atributo{sk_territorio} (PK, FK)\\\atributo{sk_censo} (PK, FK)\\\atributo{sk_categoria} (PK, FK)\\\textcolor{blue}{\atributo{qtd_domicilios}}}
+\tabeladiagrama{t}{-4.9,2.8}{D\_Territorio}{}{tabela}{\atributo{sk_territorio} (PK)\\\atributo{cd_setor}\\\atributo{situacao_setor}\\\atributo{area_km2}\\\atributo{nm_fcu}\\\atributo{cd_distrito}\\\atributo{nm_distrito}\\\atributo{cd_municipio}\\\atributo{nm_municipio}\\\atributo{cd_uf}\\\atributo{sigla_uf}}
+\tabeladiagrama{ca}{4.9,2.8}{D\_CategoriaDomiciliar}{}{tabela}{\atributo{sk_categoria} (PK)\\\atributo{codigo_origem}\\\atributo{descricao}}
+\tabeladiagrama{c}{-4.9,-2.5}{D\_Censo}{}{tabela}{\atributo{sk_censo} (PK)\\\atributo{ano_referencia}\\\atributo{edicao}\\\atributo{versao_territorial}}
+\draw (d)--(t);
+\draw (d)--(ca);
+\draw (d)--(c);
+\end{tikzpicture}\end{center}
+
+Não se atribuem moradores de uma faixa etária a uma
+categoria domiciliar sem uma tabulação que forneça
+essa interseção.
+
+\clearpage
+\subsection{Estrela do rendimento do responsável}
+
+\begin{center}\begin{tikzpicture}
+\tabeladiagrama{r}{0,0}{F\_Renda}{}{tabelaFato}{\atributo{sk_territorio} (PK, FK)\\\atributo{sk_censo} (PK, FK)\\\textcolor{blue}{\atributo{qtd_responsaveis}}\\\textcolor{blue}{\atributo{qtd_moradores}}\\\textcolor{blue}{\atributo{rend_medio}}\\\textcolor{blue}{\atributo{rend_mediano}}\\\atributo{dado_suprimido}}
+\tabeladiagrama{t}{-4.9,2.6}{D\_Territorio}{}{tabela}{\atributo{sk_territorio} (PK)\\\atributo{cd_setor}\\\atributo{situacao_setor}\\\atributo{area_km2}\\\atributo{nm_fcu}\\\atributo{cd_distrito}\\\atributo{nm_distrito}\\\atributo{cd_municipio}\\\atributo{nm_municipio}\\\atributo{cd_uf}\\\atributo{sigla_uf}}
+\tabeladiagrama{c}{4.9,0}{D\_Censo}{}{tabela}{\atributo{sk_censo} (PK)\\\atributo{ano_referencia}\\\atributo{edicao}\\\atributo{versao_territorial}}
+\draw (r)--(t);
+\draw (r)--(c);
+\end{tikzpicture}\end{center}
+
+O grão coincide com o grão comum usado nas consultas entre
+fatos, o que torna a renda diretamente combinável com as
+demais estrelas.
+
+% =========================================================
+\clearpage
+\section{Constelação de fatos}
+% =========================================================
+
+\begin{center}\resizebox{!}{0.8\textheight}{\begin{tikzpicture}[tabela/.append style={font=\footnotesize,text width=3.4cm},tabelaFato/.append style={font=\footnotesize,text width=4.1cm}]
+\tabeladiagrama{p}{0,6.2}{F\_Populacao}{}{tabelaFato}{\atributo{sk_territorio} (PK, FK)\\\atributo{sk_censo} (PK, FK)\\\atributo{sk_faixa} (PK, FK)\\\atributo{sk_sexo} (PK, FK)\\\textcolor{blue}{\atributo{qtd_pessoas}}}
+\tabeladiagrama{e}{0,1.6}{F\_Entorno}{}{tabelaFato}{\atributo{sk_territorio} (PK, FK)\\\atributo{sk_censo} (PK, FK)\\\atributo{sk_indicador} (PK, FK)\\\textcolor{blue}{\atributo{qtd_condicao}}\\\textcolor{blue}{\atributo{qtd_universo}}\\\textcolor{blue}{\atributo{qtd_nao_declarado}}}
+\tabeladiagrama{d}{0,-3.4}{F\_Domicilios}{}{tabelaFato}{\atributo{sk_territorio} (PK, FK)\\\atributo{sk_censo} (PK, FK)\\\atributo{sk_categoria} (PK, FK)\\\textcolor{blue}{\atributo{qtd_domicilios}}}
+\tabeladiagrama{r}{0,-9.6}{F\_Renda}{}{tabelaFato}{\atributo{sk_territorio} (PK, FK)\\\atributo{sk_censo} (PK, FK)\\\textcolor{blue}{\atributo{qtd_responsaveis}}\\\textcolor{blue}{\atributo{qtd_moradores}}\\\textcolor{blue}{\atributo{rend_medio}}\\\textcolor{blue}{\atributo{rend_mediano}}\\\atributo{dado_suprimido}}
+\tabeladiagrama{fa}{-5.3,7.0}{D\_FaixaEtaria}{}{tabela}{\atributo{sk_faixa} (PK)\\\atributo{rotulo}\\\atributo{idade_min}\\\atributo{idade_max}\\\atributo{grupo_prioritario}\\\atributo{ordem}}
+\tabeladiagrama{sx}{-5.3,3.4}{D\_Sexo}{}{tabela}{\atributo{sk_sexo} (PK)\\\atributo{codigo_sexo}\\\atributo{descricao}}
+\tabeladiagrama{in}{-5.3,-0.6}{D\_Indicador}{}{tabela}{\atributo{sk_indicador} (PK)\\\atributo{codigo_origem}\\\atributo{nome}\\\atributo{tema}\\\atributo{unidade}\\\atributo{definicao_universo}\\\atributo{sentido}}
+\tabeladiagrama{ca}{-5.3,-4.6}{D\_CategoriaDomiciliar}{}{tabela}{\atributo{sk_categoria} (PK)\\\atributo{codigo_origem}\\\atributo{descricao}}
+\tabeladiagrama{t}{5.3,3.0}{D\_Territorio}{}{tabela}{\atributo{sk_territorio} (PK)\\\atributo{cd_setor}\\\atributo{situacao_setor}\\\atributo{area_km2}\\\atributo{nm_fcu}\\\atributo{cd_distrito}\\\atributo{nm_distrito}\\\atributo{cd_municipio}\\\atributo{nm_municipio}\\\atributo{cd_uf}\\\atributo{sigla_uf}}
+\tabeladiagrama{c}{5.3,-6.2}{D\_Censo}{}{tabela}{\atributo{sk_censo} (PK)\\\atributo{ano_referencia}\\\atributo{edicao}\\\atributo{versao_territorial}}
+
+\draw (fa.east)--(p.west);
+\draw (sx.east)--(p.south west);
+\draw (in.east)--(e.west);
+\draw (ca.east)--(d.west);
+\foreach \f in {p,e,d,r} { \draw (\f.east)--(t.west); \draw (\f.east)--(c.west); }
+\end{tikzpicture}}\end{center}
+
+
+\clearpage
+A constelação é dada pelo compartilhamento das dimensões Território e Censo entre as quatro estrelas.
+As demais dimensões permanecem específicas para cada um dos seus processos.
+
+%A conformação exige códigos %territoriais compatíveis,
+%mesma edição e definições uniformes dos %atributos comuns.
+
+Nas consultas entre fatos, cada tabela será agregada
+separadamente ao grão setor--edição. Somente depois os
+resultados serão combinados.
+
+Uma junção direta dos fatos detalhados multiplicaria
+faixas etárias, indicadores e categorias domiciliares,
+inflando as medidas.
+
+%Não se propõe tabela bugiganga, %dimensão degenerada
+%ou fato sem medidas, pois os processos %selecionados
+%não apresentam necessidade demonstrada %desses recursos.
+
+% =========================================================
+\section{Consultas multidimensionais}
+% =========================================================
+
+%As consultas são especificadas %textualmente, conforme
+%solicitado para esta etapa. Todas %utilizam a edição
+%2022 e informam cobertura e ausência de %dados.
+
+Cada consulta é apresentada com a pergunta que o gestor
+precisa responder, a operação OLAP, as dimensões envolvidas e a
+decisão que o resultado apoia.
+
+\subsection{Consulta 1: roll-up territorial}
+
+\textbf{Pergunta do gestor:} onde está a demanda potencial?
+Quanto cada distrito representa do total de idosos do município?
+
+\textbf{Especificação:}
+calcular população total e população com 60 anos ou mais por
+setor e realizar roll-up de setor para distrito e de distrito
+para município, somando as contagens. A proporção de idosos é
+recalculada pela razão dos somatórios em cada nível.
+
+\textbf{Dimensões:}
+Território (Setor $\preceq$ Distrito $\preceq$ Município),
+Censo e Faixa Etária (Grupo prioritário).
+
+\textbf{Decisão apoiada:} distribuir as equipes de vistoria
+entre os distritos proporcionalmente à demanda. O resultado
+mostra também que proporção alta não implica maior número
+absoluto de idosos.
+
+\subsection{Consulta 2: drill-down demográfico}
+
+\textbf{Pergunta do gestor:} quanto do público idoso tem 70
+anos ou mais, faixa com maior risco de quedas e de uso de
+apoio para andar? Qual o perfil por sexo?
+
+\textbf{Especificação:}
+partir do total de idosos do município e detalhá-lo em 60--69
+e 70 anos ou mais e, em seguida, por sexo. Repetir o
+detalhamento por distrito.
+
+\textbf{Dimensões:}
+Faixa Etária, Sexo, Território e Censo.
+
+\textbf{Decisão apoiada:} reforçar a prioridade de rampas e
+calçadas sem obstáculos nas áreas com mais idosos longevos.
+
+\subsection{Consulta 3: slice and dice da circulação}
+
+\textbf{Pergunta do gestor:} em cada distrito, qual problema de
+circulação é mais frequente?
+
+\textbf{Especificação:}
+slice no Censo 2022 e no tema Circulação; dice nos setores
+urbanos e nos indicadores calçada, obstáculo na calçada e rampa.
+Apresentar, por distrito, moradores na condição, universo e
+percentual em situação favorável. Os indicadores permanecem
+separados, sem somar populações sobrepostas.
+
+\textbf{Dimensões:}
+Censo, Indicador (Tema) e Território.
+
+\textbf{Decisão apoiada:} definir a pauta da vistoria em cada
+distrito, isto é, se o foco é fiscalizar obstáculos (em geral
+responsabilidade do proprietário do lote) ou construir rampas
+nas travessias (responsabilidade do poder público).
+
+\subsection{Consulta 4: pivot dos indicadores}
+
+\textbf{Pergunta do gestor:} qual o perfil de infraestrutura de
+cada distrito e quais itens já estão universalizados?
+
+\textbf{Especificação:}
+construir matriz com distritos nas linhas, os cinco indicadores
+nas colunas e o percentual de moradores em situação favorável
+nas células. Aplicar pivot, colocando indicadores nas linhas e
+distritos nas colunas, preservando filtros e medidas.
+
+\textbf{Dimensões:}
+Território e Indicador.
+
+\textbf{Decisão apoiada:} retirar da pauta os itens já
+universalizados e concentrar recursos nos demais.
+
+\subsection{Consulta 5: drill-across entre renda, população e entorno}
+
+\textbf{Pergunta do gestor:} a falta de rampas se concentra onde
+a renda é menor? Qual estrato de renda deve integrar o critério
+de prioridade?
+
+\textbf{Especificação:}
+classificar os setores em quintis de rendimento médio do
+responsável. Agregar separadamente, ao grão setor--edição, a
+população (total e 60+) e os indicadores de calçada e rampa.
+Combinar os resultados pelas dimensões conformadas e realizar
+roll-up por quintil, com o rendimento médio ponderado pelos
+responsáveis.
+
+\textbf{Dimensões:}
+Território e Censo (conformadas), Faixa Etária e Indicador.
+
+\textbf{Decisão apoiada:} calibrar o corte de renda usado na
+Consulta 6 com base na relação observada, e não em suposição.
+
+\subsection{Consulta 6: drill-across para a lista de prioridade}
+
+\textbf{Pergunta do gestor:} quais setores devem ser vistoriados
+primeiro?
+
+\textbf{Especificação:}
+combinar, no grão setor--edição, a proporção de idosos
+(\campo{F_Populacao}), a cobertura de rampa
+(\campo{F_Entorno}) e o quintil de renda (\campo{F_Renda}).
+Selecionar setores acima da mediana de proporção de idosos,
+abaixo da mediana de cobertura de rampa e nos dois quintis
+inferiores de renda. Setores com células suprimidas são
+excluídos.
+
+\textbf{Dimensões:}
+Território e Censo (conformadas), Faixa Etária e Indicador.
+
+\textbf{Decisão apoiada:} lista objetiva e justificável de
+setores candidatos à vistoria, exibida em mapa para compor
+roteiros contíguos. As medianas são critérios exploratórios,
+não padrões técnicos de acessibilidade; a vistoria em campo
+confirma a condição atual.
+
+% =========================================================
+\section{Resultados esperados e decisões de projeto}
+% =========================================================
+
+No fim, o sistema deverá possuir:
+
+\begin{itemize}
+    \item tabelas multidimensionais com indicadores;
+    \item mapas por setor censitário;
+    \item listas de áreas candidatas a vistoria;
+    \item comparação entre critérios de priorização;
+    \item informação sobre cobertura e limitações.
+\end{itemize}
+
+%Não será criado inicialmente um índice %único com pesos
+%arbitrários. A apresentação separada %dos indicadores
+%permite compreender por que cada área %foi selecionada.
+
+As principais decisões de modelagem são:
+
+\begin{enumerate}
+    \item separar fatos com grãos diferentes;
+    \item compartilhar dimensões territoriais e de edição;
+    \item carregar células demográficas exclusivas;
+    \item derivar percentuais a partir de numeradores
+    e denominadores compatíveis;
+    \item preservar ausência de dados;
+    \item evitar inferências individuais a partir
+    de associações territoriais.
+\end{enumerate}
+
+% A proposta não apresenta resultados empíricos nem
+% pressupõe que o ETL já tenha sido implementado.
+
+% Antes da entrega, o grupo deverá completar os dados
+% da capa, validar a notação dos esquemas, concluir o
+% mapeamento das variáveis de entorno e verificar a
+% cobertura efetiva dos setores de São Carlos.
+
+% O documento constitui uma base para discussão e revisão.
+% A elaboração final, as escolhas e a defesa da solução
+% deverão ser realizadas pelo grupo, conforme o enunciado.
+
+% =========================================================
+\section{Referências}
+% =========================================================
+
+\begin{enumerate}
+
+\item USP/ICMC.
+\textit{SCC0245 -- Processamento Analítico de Dados:
+Primeiro Trabalho Prático}.
+Enunciado fornecido no arquivo
+\campo{scc0245projeto1(3).pdf}.
+
+\item IBGE.
+\textit{Censo Demográfico 2022:
+Agregados por Setores Censitários}.
+Disponível em:
+\url{https://ftp.ibge.gov.br/Censos/Censo_Demografico_2022/Agregados_por_Setores_Censitarios/}.
+
+\item IBGE.
+\textit{Agregados por Setor -- CSV}.
+Arquivos Básico e Demografia.
+Disponível em:
+\url{https://ftp.ibge.gov.br/Censos/Censo_Demografico_2022/Agregados_por_Setores_Censitarios/Agregados_por_Setor_csv/}.
+
+\item IBGE.
+\textit{Dicionário de dados dos agregados por
+setores censitários}.
+Arquivo:
+\nolinkurl{dicionario_de_dados_agregados_por_setores_censitarios_20261113.xlsx}.
+Disponível na pasta principal dos agregados.
+
+\item IBGE.
+\textit{Características Urbanísticas do Entorno
+dos Domicílios: agregados por setores censitários}.
+Dados e dicionários disponíveis em:
+\url{https://ftp.ibge.gov.br/Censos/Censo_Demografico_2022/Agregados_por_Setores_Censitarios_Caracteristicas_urbanisticas_do_entorno_dos_domicilios/}.
+
+\item IBGE.
+\textit{Dados percentuais das Características
+Urbanísticas do Entorno dos Domicílios}.
+Disponível em:
+\url{https://ftp.ibge.gov.br/Censos/Censo_Demografico_2022/Dados_percentuais_das_Caracteristicas_urbanisticas_do_entorno_dos_domicilios/}.
+
+\item IBGE.
+\textit{Agregados por Setores Censitários -- Rendimento do
+Responsável}. Versão de 08/05/2026 e dicionário de dados.
+Disponível em:
+\url{https://ftp.ibge.gov.br/Censos/Censo_Demografico_2022/Agregados_por_Setores_Censitarios_Rendimento_do_Responsavel/}.
+
+\item IBGE.
+\textit{Malha de setores censitários 2022 com atributos}.
+Disponível em:
+\url{https://ftp.ibge.gov.br/Censos/Censo_Demografico_2022/Agregados_por_Setores_Censitarios/malha_com_atributos/}.
+
+\item BRASIL. Lei n.\,13.146, de 6 de julho de 2015.
+Lei Brasileira de Inclusão da Pessoa com Deficiência.
+
+\item BRASIL. Lei n.\,10.741, de 1º de outubro de 2003.
+Estatuto da Pessoa Idosa.
+
+\item ABNT. \textit{NBR 9050:2020 -- Acessibilidade a
+edificações, mobiliário, espaços e equipamentos urbanos}.
+
+\item KIMBALL, R.; ROSS, M.
+\textit{The Data Warehouse Toolkit}. 3.\,ed. Wiley, 2013.
+
+\item IBGE.
+\textit{Censo Demográfico 2022: resultados e
+malhas territoriais}.
+Disponível em:
+\url{https://www.ibge.gov.br/estatisticas/sociais/populacao/22827-censo-demografico-2022.html}.
+
+\end{enumerate}
+
+\end{document}

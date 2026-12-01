@@ -1,0 +1,9 @@
+Número de páginas do relatório
+
+Boa tarde.
+
+Em resposta a questionamentos, segue a definição do número de páginas do relatório:
+1- Relatório (tamanho máximo de 07 páginas, sem contar a capa e o índice)
+2- Apêndice (pode conter todas as figuras dos esquemas estrela + constelação de fatos + figuras e imagens de plots das consultas)
+
+Isso significa que as discussões serão feitas no relatório, enquanto as figuras serão posicionadas no apêndice. Deixar explícita a relação entre a discussão feita no texto e o apêndice.

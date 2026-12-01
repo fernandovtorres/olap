@@ -1,0 +1,25 @@
+# Dados e estado gerados localmente (recriados por trabalho2/executar.sh e grafana/iniciar.sh)
+trabalho2/dados/brutos/
+trabalho2/pgdata/
+trabalho2/grafana/data/
+trabalho2/.venv/
+__pycache__/
+*.pyc
+
+# Pacote para o Overleaf (gerado a partir dos arquivos do repositório)
+trabalho2/overleaf.zip
+
+# Artefatos do LaTeX
+*.aux
+*.log
+*.nav
+*.out
+*.snm
+*.toc
+*.vrb
+*.synctex.gz
+*.fdb_latexmk
+*.fls
+
+# E-mail com notas (dados pessoais) — não versionar
+E-mail de Universidade de São Paulo*.pdf

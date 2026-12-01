@@ -1,0 +1,709 @@
+% =============================================================
+% SCC0245 — Segundo Trabalho Prático
+% Compilar com pdfLaTeX (Overleaf). Enviar a pasta trabalho2/ com:
+%   apresentacao.tex, figs/, resultados/, sql/, etl/, viz/
+% =============================================================
+\documentclass[aspectratio=169,10pt]{beamer}
+\usetheme{default}
+\usecolortheme{default}
+\setbeamertemplate{navigation symbols}{}
+\setbeamertemplate{footline}[frame number]
+\setbeamertemplate{section in toc}[sections numbered]
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[brazil]{babel}
+\usepackage{lmodern}
+\usepackage{booktabs}
+\usepackage{graphicx}
+\usepackage{tikz}
+\usepackage{listings}
+\usepackage{xcolor}
+\usetikzlibrary{positioning}
+\graphicspath{{figs/}}
+
+% ---------- Cores e notação dos diagramas (mesma do TP1) ----------
+\definecolor{verdeFato}{RGB}{102,255,204}
+\definecolor{azulUSP}{RGB}{23,87,172}
+\definecolor{laranja}{RGB}{244,114,48}
+\setbeamercolor{structure}{fg=azulUSP}
+\setbeamercolor{frametitle}{fg=azulUSP}
+\newcommand{\atributo}[1]{\textsf{\detokenize{#1}}}
+\newcommand{\correcao}[1]{\colorbox{laranja!20}{\strut #1}}
+\tikzset{
+ tabela/.style={draw,rectangle,fill=white,align=center,font=\scriptsize,inner sep=4pt,text width=2.9cm},
+ tabelaFato/.style={tabela,fill=verdeFato,text width=3.3cm},
+ tabelaNova/.style={tabelaFato,draw=laranja,line width=1.4pt},
+ tituloTabela/.style={font=\scriptsize\bfseries,color=blue,inner sep=1pt}
+}
+\newcommand{\tabeladiagrama}[5]{%
+ \node[#4] (#1) at (#2) {#5};%
+ \node[tituloTabela,above=1pt of #1] {#3};%
+}
+% conteúdo das tabelas (reaproveitado em estrelas e constelação)
+\newcommand{\Dterr}{\atributo{sk_territorio} (PK)\\\atributo{cd_setor}\\\atributo{situacao_setor}\\\atributo{area_km2}\\\atributo{nm_fcu}\\\atributo{cd_distrito}, \atributo{nm_distrito}\\\atributo{cd_municipio}, \atributo{nm_municipio}\\\atributo{cd_uf}, \atributo{sigla_uf}}
+\newcommand{\Dcenso}{\atributo{sk_censo} (PK)\\\atributo{ano_referencia}\\\atributo{edicao}\\\atributo{versao_territorial}}
+\newcommand{\Dfaixa}{\atributo{sk_faixa} (PK)\\\atributo{rotulo}\\\atributo{idade_min}, \atributo{idade_max}\\\atributo{grupo_prioritario}\\\atributo{ordem}}
+\newcommand{\Dsexo}{\atributo{sk_sexo} (PK)\\\atributo{codigo_sexo}\\\atributo{descricao}}
+\newcommand{\Dind}{\atributo{sk_indicador} (PK)\\\atributo{codigo_origem}\\\atributo{nome}\\\atributo{tema}\\\atributo{unidade}\\\atributo{definicao_universo}\\\atributo{sentido}}
+\newcommand{\Dcat}{\atributo{sk_categoria} (PK)\\\atributo{codigo_origem}\\\atributo{descricao}}
+\newcommand{\Fpop}{\atributo{sk_territorio} (PK, FK)\\\atributo{sk_censo} (PK, FK)\\\atributo{sk_faixa} (PK, FK)\\\atributo{sk_sexo} (PK, FK)\\\textcolor{blue}{\atributo{qtd_pessoas}}}
+\newcommand{\Fent}{\atributo{sk_territorio} (PK, FK)\\\atributo{sk_censo} (PK, FK)\\\atributo{sk_indicador} (PK, FK)\\\textcolor{blue}{\atributo{qtd_condicao}}\\\textcolor{blue}{\atributo{qtd_universo}}\\\textcolor{blue}{\atributo{qtd_nao_declarado}}}
+\newcommand{\Fdom}{\atributo{sk_territorio} (PK, FK)\\\atributo{sk_censo} (PK, FK)\\\atributo{sk_categoria} (PK, FK)\\\textcolor{blue}{\atributo{qtd_domicilios}}}
+\newcommand{\Fren}{\atributo{sk_territorio} (PK, FK)\\\atributo{sk_censo} (PK, FK)\\\textcolor{blue}{\atributo{qtd_responsaveis}}\\\textcolor{blue}{\atributo{qtd_moradores}}\\\textcolor{blue}{\atributo{rend_medio}}\\\textcolor{blue}{\atributo{rend_mediano}}\\\atributo{dado_suprimido}}
+
+% ---------- Listagens SQL/Python com acentos ----------
+\lstset{
+  basicstyle=\ttfamily\tiny, columns=fullflexible, keepspaces=true,
+  breaklines=true, frame=single, rulecolor=\color{gray!40},
+  backgroundcolor=\color{gray!5}, showstringspaces=false,
+  keywordstyle=\color{azulUSP}\bfseries, commentstyle=\color{gray}\itshape,
+  stringstyle=\color{teal},
+  literate={á}{{\'a}}1 {à}{{\`a}}1 {ã}{{\~a}}1 {â}{{\^a}}1 {é}{{\'e}}1 {ê}{{\^e}}1
+           {í}{{\'i}}1 {ó}{{\'o}}1 {õ}{{\~o}}1 {ô}{{\^o}}1 {ú}{{\'u}}1 {ç}{{\c{c}}}1
+           {Á}{{\'A}}1 {Ã}{{\~A}}1 {É}{{\'E}}1 {Ç}{{\c{C}}}1 {º}{{\textordmasculine}}1
+           {×}{{$\times$}}1 {→}{{$\rightarrow$}}1 {≤}{{$\le$}}1 {Σ}{{$\Sigma$}}1
+           {—}{{---}}1 {–}{{--}}1 {·}{{$\cdot$}}1
+}
+\lstdefinestyle{sql}{language=SQL, morekeywords={ROLLUP,GROUPING,SETS,FILTER,WITHIN,OVER,PARTITION,LATERAL,ntile,percentile_cont,crosstab,EXTENSION,RETURNS,IMMUTABLE,COPY,TRUNCATE,RESTART,IDENTITY,CASCADE,SERIAL,NUMERIC,BOOLEAN,REFERENCES,ANALYZE,NULLIF,COALESCE}}
+\newcommand{\sqlfile}[1]{\lstinputlisting[style=sql]{#1}}
+
+\title{Envelhecimento e baixa renda em São Carlos}
+\subtitle{Data warehouse sobre o Censo 2022 — Segundo Trabalho Prático}
+\institute{SCC0245 — Processamento Analítico de Dados · ICMC/USP\\Profa. Cristina Dutra de Aguiar}
+\date{Dezembro de 2026}
+
+\begin{document}
+
+% =============================================================
+\begin{frame}
+\titlepage
+\vspace{-1.2em}
+\begin{center}\small
+\begin{tabular}{lr}
+Vinicius Souza Freitas & 15491959\\
+Artur Kenzo Obara Kawazoe & 15652663\\
+Daniel Jorge Manzano & 15446861\\
+Fernando Valentim Torres & 15452340\\
+\end{tabular}
+\end{center}
+\end{frame}
+
+\begin{frame}{Sumário}
+\tableofcontents
+\end{frame}
+
+% =============================================================
+\section{Contexto e objetivo}
+% =============================================================
+\begin{frame}{Contexto}
+\begin{itemize}
+  \item São Carlos tem \textbf{46 mil idosos} (60+), \textbf{18,2\%} da população (Censo 2022).
+  \item O Estatuto da Pessoa Idosa (10.741/2003) e a LOAS (8.742/1993) atribuem ao município a
+        \textbf{assistência social e o cuidado} da pessoa idosa; a Lei Brasileira de Inclusão
+        (13.146/2015) exige \textbf{rotas acessíveis}.
+  \item O idoso de baixa renda tem menos meios de compensar por conta própria (cuidador pago,
+        transporte, reforma da calçada) e depende mais de CRAS, UBS e centro-dia.
+  \item Equipes e orçamento são limitados: a Prefeitura precisa decidir \textbf{onde começar}.
+  \item O IBGE publicou, por setor censitário, a população por idade, a pesquisa
+        urbanística do entorno dos domicílios e — recentemente — a \textbf{renda do responsável}.
+\end{itemize}
+\vspace{0.5em}
+\begin{block}{Objetivo do DW}
+Apoiar a Prefeitura a \textbf{localizar os idosos que vivem em setores de baixa renda} e priorizar
+territórios para busca ativa, serviços de cuidado e adequação de calçadas e rampas.
+\end{block}
+\end{frame}
+
+\begin{frame}{Premissa (reformulada) e limites}
+\correcao{Correção do TP1: premissa e objetivo redefinidos}
+\vspace{0.6em}
+
+\textbf{Premissa.} O dado do IBGE \emph{não} identifica idosos pobres individualmente.
+Ele mostra \emph{onde coincidem}, no mesmo setor:
+\begin{enumerate}
+  \item \textbf{envelhecimento} — proporção de pessoas com 60+ (e, entre elas, 70+);
+  \item \textbf{baixa renda} — rendimento médio do responsável de \textbf{até 2 salários mínimos}
+        de 2022 (R\$ 2.424; SM = R\$ 1.212);
+  \item \textbf{entorno desfavorável} — moradores em faces sem rampa ou com obstáculo na calçada.
+\end{enumerate}
+Onde 1 e 2 coincidem estão os \textbf{territórios prioritários} para busca ativa e serviços;
+o item 3 orienta a vistoria nesses territórios. São candidatos, não decisões automáticas.
+
+\vspace{0.4em}
+\textbf{Limites:} associação territorial (não exposição individual); renda é do responsável
+(não per capita) e média do setor; entorno só em setores urbanos pesquisados; dados de 2022.
+\end{frame}
+
+% =============================================================
+\section{Correções do primeiro trabalho}
+% =============================================================
+\begin{frame}{Correções solicitadas e o que mudou}
+\footnotesize
+\begin{tabular}{p{0.38\textwidth}p{0.56\textwidth}}
+\toprule
+\textbf{Apontamento da docente} & \textbf{Correção realizada}\\
+\midrule
+Premissa incorreta; motivação e objetivo mal definidos &
+Objetivo explícito (priorizar territórios com idosos de baixa renda), premissa reescrita como
+\emph{coincidência territorial} de envelhecimento, baixa renda e entorno; limites declarados.\\[2pt]
+Consultas sem motivação semântica; “como convencer o gestor?” &
+Cada consulta agora tem \textbf{pergunta do gestor $\rightarrow$ decisão apoiada $\rightarrow$ resultado}.\\[2pt]
+Faltam fontes / referências &
+Referências completas (IBGE, legislação, enunciados), com URL e versão dos arquivos
+e \emph{hash} SHA-256 registrado no ETL.\\[2pt]
+\emph{(melhoria do grupo)} &
+Nova estrela \textbf{F\_Renda}; hierarquia \textbf{Setor $\rightarrow$ Distrito $\rightarrow$ Município}
+(o IBGE não publica bairros para São Carlos); atributo de favela/comunidade urbana;
+medida \texttt{qtd\_nao\_declarado} no entorno.\\
+\bottomrule
+\end{tabular}
+\end{frame}
+
+% =============================================================
+\section{Fontes de dados}
+% =============================================================
+\begin{frame}{Fontes (IBGE, Censo 2022) e cobertura em São Carlos}
+\footnotesize
+\begin{tabular}{llrl}
+\toprule
+Arquivo & Uso & Setores & Observação\\
+\midrule
+Básico (2026-05-20) & território, domicílios & 476 & distrito, situação, FCU\\
+Demografia & sexo × 11 faixas etárias & 465 & 108 setores com células suprimidas (X)\\
+Entorno — moradores & 5 indicadores SIM/NÃO/ND & 423 & só setores urbanos pesquisados\\
+\textbf{Renda do responsável (2026-05-08)} & \textbf{V06001/2/4/6} & \textbf{465} & \textbf{6 setores com sigilo (X)}\\
+Malha de setores 2022 & mapa & 476 & GeoPackage SP\\
+\bottomrule
+\end{tabular}
+
+\vspace{0.8em}
+\begin{itemize}
+  \item Chave comum: \texttt{CD\_SETOR} (15 dígitos) $\rightarrow$ dimensão conformada \textbf{Território}.
+  \item Conferências: $\Sigma$ demografia = 254.125 vs.\ V0001 = 254.857 (diferença = células X);
+        $\Sigma$ responsáveis (V06001) = 96.611 vs.\ domicílios ocupados (V0007) = 96.794.
+  \item Rendimento médio/mediano consideram só responsáveis \emph{com} rendimento $\rightarrow$ não aditivos.
+\end{itemize}
+\end{frame}
+
+% =============================================================
+\section{Esquemas estrela}
+% =============================================================
+\begin{frame}{Estrela 1 — Composição demográfica}
+\begin{columns}[c]
+\column{0.62\textwidth}
+\centering
+\resizebox{\linewidth}{!}{\begin{tikzpicture}
+\tabeladiagrama{p}{0,0}{F\_Populacao}{tabelaFato}{\Fpop}
+\tabeladiagrama{t}{-4.2,2.3}{D\_Territorio}{tabela}{\Dterr}
+\tabeladiagrama{fa}{4.2,2.3}{D\_FaixaEtaria}{tabela}{\Dfaixa}
+\tabeladiagrama{c}{-4.2,-2.6}{D\_Censo}{tabela}{\Dcenso}
+\tabeladiagrama{sx}{4.2,-2.3}{D\_Sexo}{tabela}{\Dsexo}
+\draw (p)--(t); \draw (p)--(fa); \draw (p)--(c); \draw (p)--(sx);
+\end{tikzpicture}}
+\column{0.36\textwidth}
+\footnotesize
+\textbf{Grão:} setor × censo × faixa × sexo.\\[3pt]
+\textbf{Medida:} \texttt{qtd\_pessoas} — aditiva entre setores, faixas e sexos; semiaditiva no tempo.\\[3pt]
+\textbf{Hierarquias:} Setor $\le$ Distrito $\le$ Município $\le$ UF; Faixa $\le$ Grupo prioritário (60+).\\[3pt]
+Carregadas só células exclusivas (sem totais), evitando dupla contagem.
+\end{columns}
+\end{frame}
+
+\begin{frame}{Estrela 2 — Condições urbanísticas do entorno}
+\begin{columns}[c]
+\column{0.62\textwidth}
+\centering
+\resizebox{\linewidth}{!}{\begin{tikzpicture}
+\tabeladiagrama{e}{0,0}{F\_Entorno}{tabelaFato}{\Fent}
+\tabeladiagrama{t}{-4.2,2.3}{D\_Territorio}{tabela}{\Dterr}
+\tabeladiagrama{in}{4.2,1.6}{D\_Indicador}{tabela}{\Dind}
+\tabeladiagrama{c}{-4.2,-2.6}{D\_Censo}{tabela}{\Dcenso}
+\draw (e)--(t); \draw (e)--(in); \draw (e)--(c);
+\end{tikzpicture}}
+\column{0.36\textwidth}
+\footnotesize
+\textbf{Grão:} setor × censo × indicador.\\[3pt]
+\textbf{Medidas:} moradores na condição (SIM) e universo (SIM+NÃO); não declarados à parte.\\[3pt]
+\textbf{\% derivado} = $\Sigma$condição / $\Sigma$universo, sempre com indicador fixo.\\[3pt]
+\textbf{Indicadores:} pavimentação, iluminação, calçada, obstáculo (\emph{desfavorável}), rampa.
+Hierarquia Indicador $\le$ Tema.
+\end{columns}
+\end{frame}
+
+\begin{frame}{Estrela 3 — Ocupação domiciliar}
+\begin{columns}[c]
+\column{0.62\textwidth}
+\centering
+\resizebox{0.9\linewidth}{!}{\begin{tikzpicture}
+\tabeladiagrama{d}{0,0}{F\_Domicilios}{tabelaFato}{\Fdom}
+\tabeladiagrama{t}{-4.2,2.3}{D\_Territorio}{tabela}{\Dterr}
+\tabeladiagrama{ca}{4.2,1.8}{D\_CategoriaDomiciliar}{tabela}{\Dcat}
+\tabeladiagrama{c}{-4.2,-2.6}{D\_Censo}{tabela}{\Dcenso}
+\draw (d)--(t); \draw (d)--(ca); \draw (d)--(c);
+\end{tikzpicture}}
+\column{0.36\textwidth}
+\footnotesize
+\textbf{Grão:} setor × censo × categoria.\\[3pt]
+\textbf{Medida:} \texttt{qtd\_domicilios} (V0007 ocupados, V0008 uso ocasional, V0009 vagos).\\[3pt]
+Contextualiza a escala residencial de cada área candidata.
+\end{columns}
+\end{frame}
+
+\begin{frame}{Estrela 4 (nova) — Rendimento do responsável}
+\correcao{Nova no TP2}
+\begin{columns}[c]
+\column{0.58\textwidth}
+\centering
+\resizebox{0.9\linewidth}{!}{\begin{tikzpicture}
+\tabeladiagrama{r}{0,0}{F\_Renda}{tabelaNova}{\Fren}
+\tabeladiagrama{t}{-4.2,1.6}{D\_Territorio}{tabela}{\Dterr}
+\tabeladiagrama{c}{4.2,0}{D\_Censo}{tabela}{\Dcenso}
+\draw (r)--(t); \draw (r)--(c);
+\end{tikzpicture}}
+\column{0.40\textwidth}
+\footnotesize
+\textbf{Grão:} setor × censo (o IBGE publica só o total do setor).\\[3pt]
+\textbf{Medidas:}
+\begin{itemize}\footnotesize
+  \item \texttt{qtd\_responsaveis}, \texttt{qtd\_moradores}: aditivas;
+  \item \texttt{rend\_medio}: não aditiva — roll-up por média ponderada pelos responsáveis (aproximação);
+  \item \texttt{rend\_mediano}: não agregável.
+\end{itemize}
+Setores com \texttt{X} (sigilo) $\rightarrow$ medidas nulas e \texttt{dado\_suprimido = true}.
+\end{columns}
+\end{frame}
+
+% =============================================================
+\section{Constelação de fatos}
+% =============================================================
+\begin{frame}{Constelação de fatos}
+\begin{columns}[c]
+\column{0.66\textwidth}
+\centering
+\resizebox{!}{0.82\textheight}{\begin{tikzpicture}
+\tabeladiagrama{p}{0,6.0}{F\_Populacao}{tabelaFato}{\Fpop}
+\tabeladiagrama{e}{0,2.0}{F\_Entorno}{tabelaFato}{\Fent}
+\tabeladiagrama{d}{0,-2.0}{F\_Domicilios}{tabelaFato}{\Fdom}
+\tabeladiagrama{r}{0,-5.6}{F\_Renda}{tabelaNova}{\Fren}
+\tabeladiagrama{fa}{-4.4,6.8}{D\_FaixaEtaria}{tabela}{\Dfaixa}
+\tabeladiagrama{sx}{-4.4,3.9}{D\_Sexo}{tabela}{\Dsexo}
+\tabeladiagrama{in}{-4.4,0.6}{D\_Indicador}{tabela}{\Dind}
+\tabeladiagrama{ca}{-4.4,-2.6}{D\_CategoriaDomiciliar}{tabela}{\Dcat}
+\tabeladiagrama{t}{4.6,3.6}{D\_Territorio}{tabela}{\Dterr}
+\tabeladiagrama{c}{4.6,-3.2}{D\_Censo}{tabela}{\Dcenso}
+\draw (fa.east)--(p.west); \draw (sx.east)--(p.south west);
+\draw (in.east)--(e.west); \draw (ca.east)--(d.west);
+\foreach \f in {p,e,d,r} { \draw (\f.east)--(t.west); \draw (\f.east)--(c.west); }
+\end{tikzpicture}}
+\column{0.32\textwidth}
+\footnotesize
+\begin{itemize}\footnotesize
+  \item 4 fatos compartilham as dimensões conformadas \textbf{Território} e \textbf{Censo}.
+  \item Demais dimensões são específicas de cada processo.
+  \item \textbf{Drill-across}: cada fato é agregado separadamente ao grão setor–censo e só depois
+        combinado — juntar fatos detalhados multiplicaria faixas, indicadores e categorias.
+\end{itemize}
+\end{columns}
+\end{frame}
+
+% =============================================================
+\section{Implementação}
+% =============================================================
+\begin{frame}{Implementação no PostgreSQL}
+\begin{columns}[t]
+\column{0.5\textwidth}
+\footnotesize
+\textbf{Pipeline} (\texttt{executar.sh})
+\begin{enumerate}\footnotesize
+  \item \texttt{baixar.sh}: download do FTP do IBGE + SHA-256;
+  \item \texttt{01\_esquema.sql}: schema \texttt{dw} (PK compostas, FKs, CHECKs);
+  \item \texttt{02\_staging.sql} + \texttt{carregar.py}: filtra São Carlos (3548906) e faz \texttt{COPY} para \texttt{stg};
+  \item \texttt{03\_povoamento.sql}: dimensões + despivotamento
+        (\texttt{CROSS JOIN LATERAL (VALUES …)}), \texttt{X} $\rightarrow$ NULL;
+  \item \texttt{04\_validacao.sql}: somatórios e cobertura;
+  \item \texttt{graficos.py}: consultas $\rightarrow$ tabelas e gráficos.
+\end{enumerate}
+\column{0.46\textwidth}
+\footnotesize
+\textbf{Volume carregado}\\[3pt]
+\begin{tabular}{lr}
+\toprule
+Tabela & Linhas\\
+\midrule
+D\_Territorio & 476\\
+F\_Populacao & 9.748\\
+F\_Entorno & 2.100\\
+F\_Domicilios & 1.428\\
+F\_Renda & 465\\
+\bottomrule
+\end{tabular}
+
+\vspace{0.5em}
+Cobertura: 458 setores habitados; 420 com entorno; 459 com renda (6 sob sigilo).
+\end{columns}
+\end{frame}
+
+% =============================================================
+\section{Consultas analíticas}
+% =============================================================
+
+% ---------- Q1 ----------
+\begin{frame}[fragile]{Q1 — Roll-up territorial: idosos de baixa renda por distrito}
+\footnotesize
+\textbf{Pergunta do gestor:} quantos idosos vivem em setores de baixa renda (até 2 SM) em cada distrito,
+e qual distrito concentra a maior parte deles? \textbf{Decisão:} onde reforçar CRAS, centro-dia do idoso e busca ativa.
+\begin{lstlisting}[style=sql]
+SELECT CASE WHEN GROUPING(t.nm_distrito)=1 THEN '** São Carlos (total) **' ELSE t.nm_distrito END AS distrito,
+       sum(p.qtd_pessoas) AS populacao,
+       sum(p.qtd_pessoas) FILTER (WHERE f.grupo_prioritario='60 ou mais') AS idosos_60mais,
+       round(100.0*sum(p.qtd_pessoas) FILTER (WHERE f.grupo_prioritario='60 ou mais')/sum(p.qtd_pessoas),1) AS pct_idosos,
+       sum(p.qtd_pessoas) FILTER (WHERE f.grupo_prioritario='60 ou mais' AND r.rend_medio <= 2*1212) AS idosos_baixa_renda,
+       /* pct_idosos_em_baixa_renda: idosos_baixa_renda / idosos_60mais */
+       round(100.0*sum(p.qtd_pessoas) FILTER (WHERE f.grupo_prioritario='60 ou mais' AND r.rend_medio <= 2*1212)
+             / sum(sum(p.qtd_pessoas) FILTER (WHERE f.grupo_prioritario='60 ou mais' AND r.rend_medio <= 2*1212))
+               OVER (PARTITION BY GROUPING(t.nm_distrito)),1) AS pct_do_municipio
+FROM f_populacao p JOIN d_territorio t USING (sk_territorio) JOIN d_censo c USING (sk_censo)
+     JOIN d_faixa_etaria f USING (sk_faixa)
+     LEFT JOIN f_renda r USING (sk_territorio, sk_censo)   -- grão setor: 1 linha por setor
+WHERE c.ano_referencia = 2022
+GROUP BY ROLLUP (t.nm_distrito)
+ORDER BY GROUPING(t.nm_distrito), idosos_baixa_renda DESC;
+\end{lstlisting}
+\end{frame}
+
+\begin{frame}{Q1 — Resultado}
+\begin{columns}[c]
+\column{0.5\textwidth}
+\centering\resizebox{\linewidth}{!}{\input{resultados/q1.tex}}
+\vspace{0.6em}
+
+\footnotesize
+\begin{itemize}\footnotesize
+  \item \textbf{9.509 idosos} (20,6\%) vivem em setores de baixa renda.
+  \item Bela Vista concentra \textbf{53\%} deles (5.028; 41\% dos idosos do distrito).
+        A sede tem 34\% (3.207), mas só 12\% dos seus idosos.
+  \item Santa Eudóxia: 88\% dos idosos em baixa renda. É pouco em número (429), mas é quase todo o distrito.
+\end{itemize}
+\column{0.5\textwidth}
+\includegraphics[width=\linewidth]{q1.png}
+\end{columns}
+\end{frame}
+
+% ---------- Q2 ----------
+\begin{frame}[fragile]{Q2 — Drill-down: 60+ $\rightarrow$ faixa $\rightarrow$ faixa × renda do setor}
+\footnotesize
+\textbf{Pergunta do gestor:} quantos idosos de 70+ (maior dependência de cuidado) vivem em setores de baixa renda?
+\textbf{Decisão:} dimensionar cuidador/acompanhante domiciliar, centro-dia e vagas em ILPI por distrito.
+\begin{lstlisting}[style=sql]
+WITH idosos AS (
+  SELECT t.nm_distrito, f.rotulo, p.qtd_pessoas,
+         CASE WHEN r.rend_medio IS NULL     THEN 'Sem informação'
+              WHEN r.rend_medio <= 2 * 1212 THEN 'Baixa renda (até 2 SM)'
+              ELSE 'Demais setores' END AS renda_setor
+  FROM f_populacao p JOIN d_territorio t USING (sk_territorio) JOIN d_faixa_etaria f USING (sk_faixa)
+       LEFT JOIN f_renda r USING (sk_territorio, sk_censo)
+  WHERE f.grupo_prioritario = '60 ou mais')
+SELECT COALESCE(nm_distrito, '** São Carlos **') AS distrito,
+       CASE WHEN GROUPING(rotulo)=1 THEN '60 ou mais (total)' ELSE rotulo END AS faixa,
+       CASE WHEN GROUPING(renda_setor)=1 THEN 'Todos' ELSE renda_setor END AS renda_setor,
+       sum(qtd_pessoas) AS pessoas
+FROM idosos
+GROUP BY GROUPING SETS ( (),                                   -- município
+                         (rotulo),                             -- drill-down: faixa
+                         (rotulo, renda_setor),                -- drill-down: faixa × renda
+                         (nm_distrito, rotulo, renda_setor) )  -- + distrito
+ORDER BY nm_distrito NULLS FIRST, GROUPING(rotulo) DESC, rotulo, GROUPING(renda_setor) DESC, renda_setor;
+\end{lstlisting}
+\end{frame}
+
+\begin{frame}{Q2 — Resultado}
+\begin{columns}[c]
+\column{0.44\textwidth}
+\centering\resizebox{\linewidth}{!}{\input{resultados/q2.tex}}
+\vspace{0.6em}
+
+\footnotesize
+\begin{itemize}\footnotesize
+  \item \textbf{3.749 idosos de 70+} vivem em setores de baixa renda: 18\% dos 70+ e
+        39\% dos idosos de baixa renda.
+  \item Só Bela Vista tem \textbf{1.896} deles, o maior público para centro-dia e acompanhamento domiciliar.
+\end{itemize}
+\column{0.56\textwidth}
+\includegraphics[width=\linewidth]{q2.png}
+\end{columns}
+\end{frame}
+
+% ---------- Q3 ----------
+\begin{frame}[fragile]{Q3 — Slice and dice: calçada nos setores de baixa renda}
+\footnotesize
+\textbf{Pergunta do gestor:} em cada distrito, os setores de baixa renda têm calçada pior que os demais?
+\textbf{Decisão:} onde a adequação deve ser obra pública, e não cobrança ao morador.\\
+\textbf{Slice:} Censo 2022 e tema Circulação. \textbf{Dice:} setores urbanos com renda divulgada; indicadores obstáculo e rampa.
+\begin{lstlisting}[style=sql]
+SELECT t.nm_distrito AS distrito,
+       CASE i.sentido WHEN 'favoravel' THEN i.nome ELSE 'Calçada sem obstáculo' END AS indicador,
+       CASE WHEN r.rend_medio <= 2*1212 THEN 'Baixa renda (até 2 SM)' ELSE 'Demais setores' END AS renda_setor,
+       sum(e.qtd_universo) AS moradores_universo,
+       sum(CASE i.sentido WHEN 'favoravel' THEN e.qtd_universo - e.qtd_condicao ELSE e.qtd_condicao END)
+                                                                   AS moradores_sem_condicao,
+       round(100.0 * sum(CASE i.sentido WHEN 'favoravel' THEN e.qtd_condicao
+                              ELSE e.qtd_universo - e.qtd_condicao END)
+             / NULLIF(sum(e.qtd_universo), 0), 1) AS pct_situacao_favoravel
+FROM f_entorno e JOIN d_territorio t USING (sk_territorio) JOIN d_censo c USING (sk_censo)
+     JOIN d_indicador i USING (sk_indicador)
+     JOIN f_renda r USING (sk_territorio, sk_censo)                    -- grão setor
+WHERE c.ano_referencia = 2022 AND i.tema = 'Circulação'                -- slice
+  AND i.nome IN ('Obstáculo na calçada', 'Rampa para cadeirante')      -- dice
+  AND t.situacao_setor = 'Urbana' AND NOT r.dado_suprimido             -- dice
+GROUP BY 1, 2, 3 ORDER BY 1, 2, 3;
+\end{lstlisting}
+\end{frame}
+
+\begin{frame}{Q3 — Resultado}
+\begin{columns}[c]
+\column{0.42\textwidth}
+\centering\resizebox{\linewidth}{!}{\input{resultados/q3.tex}}
+\column{0.58\textwidth}
+\includegraphics[width=\linewidth]{q3.png}
+
+\footnotesize
+\begin{itemize}\footnotesize
+  \item Sede: nos setores de baixa renda, metade da calçada livre (22\% \emph{vs.} 48\%) e
+        metade da rampa (16\% \emph{vs.} 35\%) $\rightarrow$ obra pública.
+  \item Bela Vista: na baixa renda o obstáculo é pior (18\% \emph{vs.} 25\% livre), mas há mais rampa (39\% \emph{vs.} 22\%).
+  \item Vila Nery: mais rampa na baixa renda (52\% \emph{vs.} 16\%). Santa Eudóxia (só baixa renda): 13\% com rampa.
+\end{itemize}
+\end{columns}
+\end{frame}
+
+% ---------- Q4 ----------
+\begin{frame}[fragile]{Q4 — Pivot: distritos × faixas de renda (número de idosos)}
+\footnotesize
+\textbf{Pergunta do gestor:} quantos idosos há em cada combinação distrito × faixa de renda do setor?
+\textbf{Decisão:} dimensionar a oferta socioassistencial e de saúde do idoso por distrito.
+\begin{lstlisting}[style=sql]
+WITH idosos AS (
+  SELECT t.nm_distrito, p.qtd_pessoas,
+         CASE WHEN r.rend_medio IS NULL       THEN 'sem informação'
+              WHEN r.rend_medio <= 1.5 * 1212 THEN 'até 1,5 SM'
+              WHEN r.rend_medio <= 2 * 1212   THEN '1,5 a 2 SM'
+              WHEN r.rend_medio <= 3 * 1212   THEN '2 a 3 SM'
+              WHEN r.rend_medio <= 5 * 1212   THEN '3 a 5 SM'  ELSE 'mais de 5 SM' END AS faixa
+  FROM f_populacao p JOIN d_territorio t USING (sk_territorio) JOIN d_faixa_etaria f USING (sk_faixa)
+       LEFT JOIN f_renda r USING (sk_territorio, sk_censo)
+  WHERE f.grupo_prioritario = '60 ou mais')
+SELECT COALESCE(nm_distrito, '** São Carlos (total) **') AS distrito,
+       sum(qtd_pessoas) FILTER (WHERE faixa = 'até 1,5 SM') AS "até 1,5 SM",
+       sum(qtd_pessoas) FILTER (WHERE faixa = '1,5 a 2 SM') AS "1,5 a 2 SM",
+       /* ... "2 a 3 SM", "3 a 5 SM", "mais de 5 SM", "sem informação" ... */
+       sum(qtd_pessoas) AS total
+FROM idosos GROUP BY ROLLUP (nm_distrito)
+ORDER BY GROUPING(nm_distrito), sum(qtd_pessoas) FILTER (WHERE faixa IN ('até 1,5 SM','1,5 a 2 SM')) DESC;
+-- Pivot transposto (faixas nas linhas): crosstab() da extensão tablefunc — ver apêndice.
+\end{lstlisting}
+\end{frame}
+
+\begin{frame}{Q4 — Resultado (e pivot transposto)}
+\begin{columns}[c]
+\column{0.5\textwidth}
+\centering
+\resizebox{\linewidth}{!}{\input{resultados/q4.tex}}\\[0.8em]
+\resizebox{\linewidth}{!}{\input{resultados/q4b.tex}}
+\column{0.5\textwidth}
+\includegraphics[width=\linewidth]{q4.png}
+
+\footnotesize
+Bela Vista tem \textbf{86\%} dos idosos da faixa mais pobre (1.137 de 1.327 até 1,5 SM).
+A maior massa de idosos está logo acima do corte, de 2 a 3 SM (20.131). O limite do dashboard
+(1 a 3 SM) mostra quanto a demanda muda com o critério.
+\end{columns}
+\end{frame}
+
+% ---------- Q5 ----------
+\begin{frame}[fragile]{Q5 — Drill-across por faixa de renda}
+\footnotesize
+\textbf{Pergunta do gestor:} nas faixas de renda mais baixas há mais idosos e calçadas piores?
+O corte de 2 SM, sozinho, basta para priorizar?\\
+\textbf{Fatos:} F\_Renda × F\_Populacao × F\_Entorno, cada um agregado ao grão setor antes da junção.
+\begin{lstlisting}[style=sql]
+WITH ren AS (SELECT sk_territorio, sk_censo, qtd_responsaveis, rend_medio,
+                    CASE WHEN rend_medio <= 1.5*1212 THEN 1 WHEN rend_medio <= 2*1212 THEN 2
+                         WHEN rend_medio <= 3*1212 THEN 3 WHEN rend_medio <= 5*1212 THEN 4 ELSE 5 END AS ordem
+             FROM f_renda WHERE NOT dado_suprimido),
+     pop AS (SELECT p.sk_territorio, p.sk_censo, sum(p.qtd_pessoas) AS populacao,
+                    sum(p.qtd_pessoas) FILTER (WHERE f.grupo_prioritario='60 ou mais') AS idosos
+             FROM f_populacao p JOIN d_faixa_etaria f USING (sk_faixa) GROUP BY 1, 2),
+     ent AS (SELECT e.sk_territorio, e.sk_censo,
+                    sum(e.qtd_condicao) FILTER (WHERE i.nome='Rampa para cadeirante') AS rampa_sim,
+                    sum(e.qtd_universo) FILTER (WHERE i.nome='Rampa para cadeirante') AS rampa_univ /* + sem obstáculo */
+             FROM f_entorno e JOIN d_indicador i USING (sk_indicador) GROUP BY 1, 2)
+SELECT CASE WHEN GROUPING(ren.ordem)=1 THEN 'Total'
+            ELSE (ARRAY['até 1,5 SM','1,5 a 2 SM','2 a 3 SM','3 a 5 SM','mais de 5 SM'])[ren.ordem] END AS faixa_renda,
+       count(*) AS setores,
+       round(sum(ren.rend_medio*ren.qtd_responsaveis)/sum(ren.qtd_responsaveis),0) AS rend_medio_ponderado,
+       sum(pop.populacao) AS populacao, sum(pop.idosos) AS idosos,
+       round(100.0*sum(pop.idosos)/sum(pop.populacao),1) AS pct_idosos,
+       round(100.0*sum(ent.rampa_sim)/NULLIF(sum(ent.rampa_univ),0),1) AS pct_rampa
+FROM ren JOIN pop USING (sk_territorio, sk_censo) LEFT JOIN ent USING (sk_territorio, sk_censo)
+GROUP BY ROLLUP (ren.ordem) ORDER BY ren.ordem NULLS LAST;
+\end{lstlisting}
+\end{frame}
+
+\begin{frame}{Q5 — Resultado}
+\centering
+\resizebox{0.8\linewidth}{!}{\input{resultados/q5.tex}}
+\begin{columns}[c]
+\column{0.6\textwidth}
+\includegraphics[width=\linewidth]{q5.png}
+\column{0.4\textwidth}
+\footnotesize
+\begin{itemize}\footnotesize
+  \item As faixas mais pobres são \textbf{mais jovens}: 9,2\% de idosos até 1,5 SM e 14,4\% de 1,5 a 2 SM,
+        contra 19--21\% acima de 2 SM.
+  \item A calçada livre é pior de 1,5 a 2 SM (19,6\%). A rampa é pior de 2 a 3 SM (20,8\%).
+        Acima de 3 SM, as duas melhoram.
+  \item Só a renda apontaria bairros jovens. Por isso a Q6 \textbf{cruza baixa renda com envelhecimento}.
+\end{itemize}
+\end{columns}
+\end{frame}
+
+% ---------- Q6 ----------
+\begin{frame}[fragile]{Q6 — Drill-across: setores com muitos idosos e baixa renda}
+\footnotesize
+\textbf{Pergunta do gestor:} por quais setores começar a busca ativa?
+Critério: \% de idosos \emph{acima} da mediana municipal \textbf{e} renda média do responsável de até 2 SM.
+Rampa e calçada sem obstáculo entram como informação para a vistoria, não como filtro.
+\begin{lstlisting}[style=sql]
+WITH pop AS (SELECT p.sk_territorio, p.sk_censo, sum(p.qtd_pessoas) AS populacao,
+                    sum(p.qtd_pessoas) FILTER (WHERE f.grupo_prioritario='60 ou mais') AS idosos,
+                    count(*) = 22 AS completo                         -- sem células suprimidas
+             FROM f_populacao p JOIN d_faixa_etaria f USING (sk_faixa) GROUP BY 1, 2),
+     ent AS (SELECT e.sk_territorio, e.sk_censo,
+                    100.0*sum(e.qtd_condicao) FILTER (WHERE i.nome='Rampa para cadeirante')
+                    / NULLIF(sum(e.qtd_universo) FILTER (WHERE i.nome='Rampa para cadeirante'),0) AS pct_rampa
+                    /* + pct_sem_obstaculo */
+             FROM f_entorno e JOIN d_indicador i USING (sk_indicador) GROUP BY 1, 2),
+     ren AS (SELECT sk_territorio, sk_censo, rend_medio FROM f_renda WHERE NOT dado_suprimido),
+     base AS (SELECT t.cd_setor, t.nm_distrito, pop.populacao, pop.idosos,
+                     100.0*pop.idosos/pop.populacao AS pct_idosos, ren.rend_medio, ent.pct_rampa
+              FROM pop JOIN ren USING (sk_territorio, sk_censo)
+                   LEFT JOIN ent USING (sk_territorio, sk_censo)     -- inclui rurais / sem pesquisa
+                   JOIN d_territorio t USING (sk_territorio)
+              WHERE pop.completo AND pop.populacao > 0),
+     cortes AS (SELECT percentile_cont(0.5) WITHIN GROUP (ORDER BY pct_idosos) AS med_idosos FROM base)
+SELECT b.cd_setor, b.nm_distrito AS distrito, b.populacao, b.idosos, round(b.pct_idosos,1) AS pct_idosos,
+       round(b.rend_medio,0) AS rend_medio, round(b.pct_rampa,1) AS pct_rampa   /* + pct_sem_obstaculo */
+FROM base b, cortes c
+WHERE b.pct_idosos > c.med_idosos AND b.rend_medio <= 2 * 1212
+ORDER BY b.idosos DESC;
+\end{lstlisting}
+\end{frame}
+
+\begin{frame}{Q6 — Resultado: 24 setores prioritários}
+\begin{columns}[c]
+\column{0.5\textwidth}
+\centering\resizebox{\linewidth}{!}{\input{resultados/q6.tex}}
+\vspace{0.6em}
+
+\footnotesize
+\begin{itemize}\footnotesize
+  \item 24 setores, \textbf{11.674 moradores} e \textbf{2.871 idosos}: 30\% dos idosos de baixa renda
+        em 6,8\% dos 351 setores analisados.
+  \item 11 setores na sede, 7 em Bela Vista e 2 em cada um dos outros distritos.
+  \item 18 dos 24 têm rampa para menos de 20\% dos moradores. A busca ativa e a vistoria podem ir juntas.
+\end{itemize}
+\column{0.5\textwidth}
+\includegraphics[width=\linewidth]{q6_dispersao.png}
+\end{columns}
+\end{frame}
+
+\begin{frame}{Q6 — Onde estão os setores prioritários}
+\begin{columns}[c]
+\column{0.55\textwidth}
+\centering
+\includegraphics[height=0.85\textheight]{q6_mapa.png}
+\column{0.45\textwidth}
+\footnotesize
+\begin{itemize}\footnotesize
+  \item Cor: proporção de idosos no setor. Contorno laranja: setores da lista da Q6.
+  \item Setores vizinhos permitem montar \textbf{roteiros contíguos} de busca ativa (CRAS/UBS) e de vistoria.
+  \item Próximo passo da Prefeitura: cruzar a lista com o CadÚnico e o cadastro das UBS para
+        chegar às pessoas, e vistoriar as calçadas desses setores.
+\end{itemize}
+\end{columns}
+\end{frame}
+
+% =============================================================
+\section{Conclusões}
+% =============================================================
+\begin{frame}{Conclusões e limitações}
+\footnotesize
+\textbf{O que o DW mostrou}
+\begin{itemize}\footnotesize
+  \item \textbf{9.509 idosos} (20,6\%) vivem em setores de baixa renda (até 2 SM); 53\% deles em Bela Vista.
+  \item 3.749 deles têm 70+: é a demanda de cuidado mais concentrada (centro-dia, acompanhamento domiciliar).
+  \item As faixas de renda mais baixas são mais jovens. A prioridade está onde baixa renda e
+        envelhecimento \textbf{coincidem}, e não na renda sozinha.
+  \item Na sede, os setores de baixa renda têm calçada pior. Em Bela Vista e Vila Nery, a rampa não acompanha a renda.
+  \item A lista de 24 setores reúne 30\% dos idosos de baixa renda em 6,8\% dos setores: é um ponto de partida objetivo.
+\end{itemize}
+\textbf{Limitações}
+\begin{itemize}\footnotesize
+  \item Associação territorial, não exposição individual; dados de 2022.
+  \item A renda é a do responsável, em média do setor, e não a renda per capita. O corte de 2 SM é um critério
+        de política, ajustável no dashboard.
+  \item O entorno cobre só setores urbanos pesquisados. A mediana usada como corte é um critério exploratório.
+\end{itemize}
+\end{frame}
+
+\begin{frame}{Referências}
+\scriptsize
+\begin{enumerate}
+\item IBGE. \emph{Censo Demográfico 2022: Agregados por Setores Censitários} (Básico 2026-05-20; Demografia).
+      \url{https://ftp.ibge.gov.br/Censos/Censo_Demografico_2022/Agregados_por_Setores_Censitarios/}
+\item IBGE. \emph{Agregados por Setores Censitários — Rendimento do Responsável} (2026-05-08) e dicionário de dados.
+      \url{https://ftp.ibge.gov.br/Censos/Censo_Demografico_2022/Agregados_por_Setores_Censitarios_Rendimento_do_Responsavel/}
+\item IBGE. \emph{Características Urbanísticas do Entorno dos Domicílios: agregados por setores} e dicionários.
+      \url{https://ftp.ibge.gov.br/Censos/Censo_Demografico_2022/Agregados_por_Setores_Censitarios_Caracteristicas_urbanisticas_do_entorno_dos_domicilios/}
+\item IBGE. \emph{Malha de setores censitários 2022 com atributos} (GeoPackage, SP).
+      \url{https://ftp.ibge.gov.br/Censos/Censo_Demografico_2022/Agregados_por_Setores_Censitarios/malha_com_atributos/}
+\item Brasil. Lei n.\,13.146/2015 — Lei Brasileira de Inclusão da Pessoa com Deficiência.
+\item Brasil. Lei n.\,10.741/2003 — Estatuto da Pessoa Idosa.
+\item ABNT. NBR 9050:2020 — Acessibilidade a edificações, mobiliário, espaços e equipamentos urbanos.
+\item Kimball, R.; Ross, M. \emph{The Data Warehouse Toolkit}. 3.\,ed. Wiley, 2013.
+\item PostgreSQL Global Development Group. \emph{PostgreSQL Documentation} — GROUPING SETS, ROLLUP, \texttt{tablefunc}.
+\item USP/ICMC. SCC0245 — enunciados do 1º e 2º Trabalhos Práticos.
+\end{enumerate}
+\end{frame}
+
+% =============================================================
+\appendix
+\section*{Apêndice — Scripts}
+% =============================================================
+\begin{frame}[allowframebreaks,fragile]{Apêndice A — Criação das tabelas (01\_esquema.sql)}
+\sqlfile{sql/01_esquema.sql}
+\end{frame}
+\begin{frame}[allowframebreaks,fragile]{Apêndice B — Staging (02\_staging.sql)}
+\sqlfile{sql/02_staging.sql}
+\end{frame}
+\begin{frame}[allowframebreaks,fragile]{Apêndice C — Extração e carga (carregar.py, baixar.sh)}
+\lstinputlisting[language=Python]{etl/carregar.py}
+\lstinputlisting[language=bash]{etl/baixar.sh}
+\end{frame}
+\begin{frame}[allowframebreaks,fragile]{Apêndice D — Povoamento (03\_povoamento.sql)}
+\sqlfile{sql/03_povoamento.sql}
+\end{frame}
+\begin{frame}[allowframebreaks,fragile]{Apêndice E — Validação (04\_validacao.sql)}
+\sqlfile{sql/04_validacao.sql}
+\end{frame}
+\begin{frame}[allowframebreaks,fragile]{Apêndice F — Consultas (arquivos completos)}
+\sqlfile{sql/consultas/q1_rollup_territorial.sql}
+\sqlfile{sql/consultas/q2_drilldown_idosos.sql}
+\sqlfile{sql/consultas/q3_slice_dice_circulacao.sql}
+\sqlfile{sql/consultas/q4_pivot_idosos_renda.sql}
+\sqlfile{sql/consultas/q5_drill_across_faixa_renda.sql}
+\sqlfile{sql/consultas/q6_drill_across_prioridade.sql}
+\end{frame}
+
+\end{document}
