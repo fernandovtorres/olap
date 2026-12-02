@@ -271,8 +271,9 @@ passaram a operar por distrito, e todas passaram a cruzar o território com a re
 Consulta 2 trocou o recorte por sexo pelo de renda; a Consulta 4 deixou de pivotar indicadores
 já universalizados (pavimentação, iluminação e existência de calçada, $\geq$98\%); a Consulta 5
 trocou quintis, que sempre marcam 40\% dos setores, por faixas absolutas de salário mínimo; e a
-Consulta 6 passou a selecionar setores por envelhecimento e baixa renda. As figuras estão no
-Apêndice~\ref{sec:viz}.
+Consulta 6 passou a selecionar setores por envelhecimento e baixa renda. Cada consulta é
+apresentada a seguir junto da sua visualização. Os diagramas que não são resultados de consulta
+(esquemas estrela, constelação e pipeline) permanecem no Apêndice.
 
 \subsection{Consulta 1: roll-up territorial}
 \textbf{Motivação:} localizar os idosos que vivem em setores de baixa renda e o peso de cada
@@ -283,6 +284,7 @@ proporções pela razão dos somatórios. \textbf{Justificativa:} sobe-se de ní
 Território, com agregação por soma. \textbf{Resultado} (Figura~\ref{fig:q1}): 9.509 idosos
 (20,6\%) vivem em setores de baixa renda. Bela Vista concentra 53\% deles (5.028); a sede tem 34\%,
 embora só 12\% dos seus idosos estejam nessa condição.
+\figconsulta{q1}{Consulta 1: idosos por distrito, em setores de baixa renda e nos demais (roll-up).}{0.62}
 
 \subsection{Consulta 2: drill-down demográfico}
 \textbf{Motivação:} dimensionar quantos idosos de 70 anos ou mais (maior dependência de cuidado)
@@ -293,6 +295,7 @@ para faixa $\times$ renda do setor, repetido por distrito (\texttt{GROUPING SETS
 Faixa) e acrescenta-se o recorte de renda, com mais detalhe a cada passo.
 \textbf{Resultado} (Figura~\ref{fig:q2}): 3.749 idosos de 70+ vivem em setores de baixa renda
 (18\% dos 70+), 1.896 deles em Bela Vista.
+\figconsulta{q2}{Consulta 2: idosos por faixa etária e renda do setor, por distrito (drill-down).}{0.62}
 
 \subsection{Consulta 3: slice and dice da calçada}
 \textbf{Motivação:} verificar se, em cada distrito, os setores de baixa renda têm calçada pior, o
@@ -304,6 +307,7 @@ dimensões sem alterar a granularidade. \textbf{Resultado} (Figura~\ref{fig:q3})
 setores de baixa renda têm cerca de metade da calçada livre (22\% contra 48\%) e da rampa (16\%
 contra 35\%). Em Bela Vista e Vila Nery, a rampa é mais frequente na baixa renda; logo, a renda
 sozinha não define a pauta de vistoria.
+\figconsulta{q3}{Consulta 3: calçada sem obstáculo e rampa nos setores urbanos, baixa renda $\times$ demais (slice and dice).}{0.66}
 
 \subsection{Consulta 4: pivot de idosos por faixa de renda}
 \textbf{Motivação:} dimensionar a oferta socioassistencial de cada distrito conforme a faixa de
@@ -313,6 +317,7 @@ do setor (até 1,5; 1,5 a 2; 2 a 3; 3 a 5; mais de 5 SM) nas colunas, e sua rota
 dimensões, preservando filtros e medida. \textbf{Resultado} (Figura~\ref{fig:q4}): Bela Vista tem
 86\% dos idosos da faixa até 1,5 SM. A maior massa de idosos (20.131) está logo acima do corte,
 entre 2 e 3 SM, o que mostra a sensibilidade do critério; por isso o dashboard permite variá-lo.
+\figconsulta{q4}{Consulta 4: idosos por distrito $\times$ faixa de renda do setor (pivot).}{0.62}
 
 \subsection{Consulta 5: drill-across entre renda, população e entorno}
 \textbf{Motivação:} verificar se renda e envelhecimento andam juntos e se a renda, sozinha, basta
@@ -323,6 +328,7 @@ agregando cada fato ao grão setor--edição antes da junção. \textbf{Resultad
 (Figura~\ref{fig:q5}): as faixas mais pobres são mais jovens (9,2\% de idosos até 1,5 SM e
 14,4\% entre 1,5 e 2 SM, contra 19 a 21\% acima de 2 SM), e calçada livre e rampa melhoram acima
 de 3 SM. Por isso a Consulta 6 cruza renda com envelhecimento.
+\figconsulta{q5}{Consulta 5: idosos e condição da calçada por faixa de renda do setor (drill-across).}{0.72}
 
 \subsection{Consulta 6: lista de prioridade}
 \textbf{Motivação:} produzir uma lista objetiva de setores para busca ativa (CRAS e UBS) e
@@ -334,6 +340,7 @@ três estrelas no grão setor--edição e restringe dois critérios ao mesmo tem
 critério exploratório, não um padrão técnico. \textbf{Resultado} (Figuras~\ref{fig:q6_dispersao}
 e~\ref{fig:q6_mapa}): 24 setores, com 2.871 idosos, reúnem 30\% dos idosos de baixa renda em
 6,8\% dos 351 setores analisados; 18 deles têm rampa para menos de 20\% dos moradores.
+\figconsulta{q6_dispersao}{Consulta 6: setores por proporção de idosos e renda; em laranja, os prioritários (drill-across).}{0.58}
 
 % =========================================================
 \section{Documentos do trabalho}
@@ -463,14 +470,9 @@ dados e demais artefatos) estão disponíveis no \texttt{.zip} enviado junto ao 
 
 \subsection{Visualizações das consultas}\label{sec:viz}
 
-\figconsulta{q1}{Consulta 1: idosos por distrito, em setores de baixa renda e nos demais (roll-up).}{0.85}
-\figconsulta{q2}{Consulta 2: idosos por faixa etária e renda do setor, por distrito (drill-down).}{0.85}
-\figconsulta{q3}{Consulta 3: calçada sem obstáculo e rampa nos setores urbanos, baixa renda $\times$ demais (slice and dice).}{0.9}
-\figconsulta{q4}{Consulta 4: idosos por distrito $\times$ faixa de renda do setor (pivot).}{0.85}
-\figconsulta{q5}{Consulta 5: idosos e condição da calçada por faixa de renda do setor (drill-across).}{0.95}
-\figconsulta{q6_dispersao}{Consulta 6: setores por proporção de idosos e renda; em laranja, os prioritários (drill-across).}{0.85}
-
-\subsection{Visualizações adicionais}
+As visualizações das Consultas 1 a 6 estão no corpo do relatório, junto de cada consulta
+(Figuras~\ref{fig:q1} a~\ref{fig:q6_dispersao}). Esta seção reúne a visão geográfica da
+Consulta 6 e a rotação do pivot da Consulta 4.
 
 A Figura~\ref{fig:q6_mapa} mostra a Consulta 6 em visão geográfica, e a Tabela~\ref{tab:q4b},
 a rotação do pivot da Consulta 4 (faixas de renda nas linhas, distritos nas colunas), obtida com
