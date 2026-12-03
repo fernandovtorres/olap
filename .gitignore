@@ -1,13 +1,13 @@
-# Dados e estado gerados localmente (recriados por trabalho2/executar.sh e grafana/iniciar.sh)
-trabalho2/dados/brutos/
-trabalho2/pgdata/
-trabalho2/grafana/data/
-trabalho2/.venv/
+# Dados e estado gerados localmente (recriados por executar.sh e grafana/iniciar.sh)
+dados/brutos/
+pgdata/
+grafana/data/
+.venv/
 __pycache__/
 *.pyc
 
 # Pacote para o Overleaf (gerado a partir dos arquivos do repositório)
-trabalho2/overleaf.zip
+overleaf.zip
 
 # Artefatos do LaTeX
 *.aux

@@ -49,11 +49,9 @@ instâncias próprias, com o seu usuário.
 
 ## 2. Execução rápida
 
-Rode tudo a partir da pasta `trabalho2/`:
+Rode tudo a partir da raiz do repositório:
 
 ```bash
-cd trabalho2
-
 # 1) Pipeline completo: download, banco, carga, validação, resultados e gráficos
 ./executar.sh
 
@@ -78,7 +76,7 @@ Depois, abra <http://127.0.0.1:3000>. O dashboard **"Envelhecimento e baixa rend
 
 ## 3. Passo a passo (o que cada etapa faz)
 
-Todos os comandos abaixo partem de `trabalho2/` com estas variáveis definidas:
+Todos os comandos abaixo partem da raiz do repositório com estas variáveis definidas:
 
 ```bash
 export PGHOST=localhost PGPORT=5433 PGDATABASE=olap
@@ -182,7 +180,11 @@ e do Debian/Ubuntu. Se o seu estiver em outro lugar, ajuste a variável `HOME_GR
 
 ---
 
-## 4. Slides
+## 4. Relatório e slides
+
+Na raiz ficam `relatorio.tex` (relatório do TP2), `apresentacao.tex` (slides técnicos) e
+`apresentacao_prefeitura.tex` (slides para a Prefeitura). Os três usam `figs/` e, os slides,
+também `resultados/`. O enunciado e os requisitos do relatório estão em `docs/`.
 
 `apresentacao.tex` compila com pdfLaTeX. O caminho recomendado é o Overleaf: envie `overleaf.zip`,
 que traz `apresentacao.tex`, `figs/`, `resultados/`, `sql/`, `etl/`, `viz/` e `executar.sh`.
